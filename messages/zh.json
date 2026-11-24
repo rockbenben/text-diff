@@ -12,16 +12,30 @@
     "fileReadFailed": "读取文件失败",
     "unrecognizedLangCodes": "无法识别的语言代码：{codes}",
     "ignoredLangCodes": "已忽略无法识别的语言代码：{codes}",
+    "ignoredSourceLangCodes": "已忽略与源语言相同的目标语言代码：{codes}",
     "partialExportFailed": "部分语言导出失败：{items}",
     "userGuide": "使用说明",
-    "apiKeyPrivacy": "只保存在此浏览器，不会同步到服务器。",
-    "dragAndDropText": "点击或将文件拖拽至此上传",
+    "apiKeyPrivacy": "保存在此浏览器，随请求发送给所选服务。使用内置代理或自建中转时，中转方也会收到密钥和待翻译文本。",
+    "dragAndDropText": "点击选择或拖入文件",
+    "dropFilesHere": "将文件拖到此处",
+    "uploadFile": "上传文件",
     "supportedFormats": "支持的格式：",
+    "unsupportedFileFormat": "不支持的文件格式：{files}（支持的格式：{formats}）",
     "configuration": "配置选项",
     "operation": "操作",
     "optional": "可选",
     "pleaseWait": "请稍等…",
-    "pasteUploadContent": "或在此输入、粘贴文本",
+    "batchProcessing": "正在处理第 {current}/{total} 个：{fileName}",
+    "batchResult": "批量处理完成，已输出 {exported}/{total} 个文件。",
+    "browserDownloadRequested": "已交由浏览器下载：{fileName}",
+    "emptyResult": "处理完成，结果为空。",
+    "loadExample": "填入示例",
+    "fileEncoding": "文件编码",
+    "resetDefaults": "恢复默认",
+    "selectPreset": "选择预设",
+    "lineCount": "{count} 行",
+    "apiKey": "API 密钥",
+    "pasteUploadContent": "输入或粘贴文本，也可拖入文件",
     "example": "示例",
     "sourceLanguage": "源语言",
     "targetLanguage": "目标语言",
@@ -37,7 +51,7 @@
     "dismiss": "关闭",
     "translationAPI": "翻译 API",
     "enter": "请输入",
-    "getApiKey": "获取 API Key",
+    "getApiKey": "获取 API 密钥",
     "charLabel": "字符",
     "lineLabel": "行",
     "advancedSettings": "高级设置",
@@ -83,7 +97,7 @@
     "sameLanguageTarget": "源语言与目标语言相同，已自动调整目标语言为",
     "sameLanguageSource": "源语言与目标语言相同，已自动调整源语言为",
     "enterApiKey": "请输入 API 密钥或切换至免费 API。",
-    "enterApiUrl": "请在「更多 Provider 设置」中配置接口地址。",
+    "enterApiUrl": "请在「翻译服务设置」中配置接口地址。",
     "serviceUnavailable": "{service} 暂时连不上：请检查网络与服务地址是否可用，稍后再试，或换一个翻译服务。",
     "serviceUnavailableSwitched": "{service} 暂时连不上，已自动切换到 {fallback}。如需继续使用原服务，请检查后在设置中切回。",
     "noFileUploaded": "请先上传需要处理的文件。",
@@ -91,13 +105,15 @@
     "noSourceText": "请输入或粘贴文本内容。",
     "textExtracted": "已提取文本，",
     "sourceArea": "输入区",
-    "resultArea": "结果区",
     "translationMode": "翻译模式",
     "textProcessed": "处理完成",
     "updateCount": "已更新条目数",
     "startProcess": "开始处理",
-    "result": "处理结果",
+    "result": "结果",
     "exportSettingTooltip": "导出配置到文件",
+    "exportSettingsShare": "导出可分享的配置",
+    "exportSettingsBackup": "备份配置（含凭据）",
+    "exportSettingsBackupWarning": "此文件以明文包含 API 密钥和连接设置。请保存到私密位置。",
     "importSettingTooltip": "从文件导入配置",
     "exportSettingSuccess": "设置已导出",
     "exportSettingError": "导出失败，请重试",
@@ -108,6 +124,13 @@
     "removeCharsAfterTranslationTooltip": "翻译完成后自动移除指定字符（多个用空格分隔）",
     "search": "搜索",
     "noMatches": "没有匹配的工具",
+    "selectAllSupported": "全选可用（{count}）",
+    "zipMultiLanguage": "打包为 ZIP 下载",
+    "zipMultiLanguageTooltip": "多语言模式下把本文件的全部译文打成一个 zip，避免浏览器拦截连续多个下载；每个源文件一个 zip。",
+    "zipExported": "已导出 ZIP：{fileName}（{count} 个文件）",
+    "zipExportedToFolder": "已保存到 {dir}：{fileName}（ZIP，{count} 个文件）",
+    "zipTooLarge": "预计产物约 {size} MB，超过 {limit} MB 的打包上限，已改为逐文件下载。浏览器可能拦截连续下载，请允许本页下载多个文件，或设置导出目录。",
+    "zipExportFailed": "ZIP 导出失败：{error}",
     "clearAll": "清空",
     "cancel": "取消",
     "apply": "应用",
@@ -121,7 +144,7 @@
     "requestTimeoutSec": "超时时间",
     "requestTimeoutSecTooltip": "单次请求的最大等待时间（秒）。LLM 思考耗时较长，建议 180 秒以上",
     "customExportFilename": "导出文件名格式",
-    "customExportFilenameTooltip": "'{'name'}' = 原始文件名, '{'lang'}' = 语言, '{'ext'}' = 扩展名, '{'date'}' = 日期, '{'time'}' = 时间；多语言模式会自动加 '{'lang'}' 防止文件名冲突",
+    "customExportFilenameTooltip": "'{'name'}' = 原始文件名, '{'lang'}' = 语言代码, '{'langName'}' = 语言名称 (空格和括号会变成下划线), '{'ext'}' = 扩展名, '{'date'}' = 日期, '{'time'}' = 时间；多语言模式会自动加 '{'lang'}' 防止文件名冲突。语言名称不是标准语言码，媒体服务器可能无法自动识别；需要识别时请用 '{'lang'}'。",
     "partialFailureTitle": "翻译失败 {count} 行",
     "partialFailureDesc": "这些行保留了原文，文件结构完整。重试只重发它们，其余走缓存。",
     "partialFailureWhy": "免费与自建服务尤其容易碰到，通常不是你的设置问题。",
@@ -141,7 +164,7 @@
     "apiStatusFailed": "连接失败",
     "apiStatusTimeout": "连接超时",
     "testConnection": "测试连接",
-    "moreProviderSettings": "更多 Provider 设置",
+    "translationServiceSettings": "翻译服务设置",
     "fileExported": "已导出文件：{fileName}",
     "exportFailed": "导出文件失败：{fileName}",
     "exportedToFolder": "已保存到 {dir}：{fileName}",
@@ -178,14 +201,12 @@
     "errorHint429": "请求过于频繁，请稍后重试",
     "errorHint456": "本期翻译配额已用尽",
     "errorHint5xx": "服务器错误，请稍后重试",
-    "errorHintRelay": "网络错误（可能是 CORS 限制），请在「更多 Provider 设置」中开启「中转 API」",
-    "errorHintRelay403": "接口返回 403 禁止访问，请在「更多 Provider 设置」中开启「中转 API」",
+    "errorHintRelay": "网络错误（可能是 CORS 限制），请在「翻译服务设置」中开启「中转 API」",
+    "errorHintRelay403": "接口返回 403 禁止访问，请在「翻译服务设置」中开启「中转 API」",
     "errorHintCors": "无法连接到该地址：请检查地址是否正确，并确认服务已允许跨域（CORS）。自建网关与本地模型需要自行开启，或改用你自己的中转 API",
-    "errorHintGeminiKey": "无法连接 Gemini：请先检查网络（部分网络环境无法直连 Google 服务）。若网络正常，则可能是 Google 自 2026-06-19 起拒绝「无限制 API Key」——请在 AI Studio 重新生成密钥（默认已限制），或在 Google Cloud 控制台为旧密钥添加 Gemini API 限制",
+    "errorHintGeminiKey": "无法连接 Gemini：请先检查网络（部分网络环境无法直连 Google 服务）。若网络正常，则可能是 Google 自 2026-06-19 起拒绝「无限制 API 密钥」——请在 AI Studio 重新生成密钥（默认已限制），或在 Google Cloud 控制台为旧密钥添加 Gemini API 限制",
     "rateLimitCooldown": "请求过于频繁，已自动暂停片刻后重试",
     "faqHeading": "常见问题",
-    "homeIndexEyebrow": "工具索引",
-    "homeCategoryEyebrow": "{n} 个分类",
     "openNavigation": "打开导航",
     "goHome": "返回首页",
     "primaryNav": "主导航",
@@ -197,16 +218,33 @@
     "selectLanguage": "选择语言",
     "noMatchFound": "无匹配结果",
     "backToTop": "回到顶部",
-    "exportOptions": "导出选项"
+    "exportOptions": "导出选项",
+    "searchToolsPlaceholder": "搜索工具或格式（如 SRT、Markdown、JSON）…",
+    "quickJump": "快速跳转",
+    "recentTools": "最近使用",
+    "pinnedTools": "已收藏",
+    "pinTool": "收藏工具",
+    "unpinTool": "取消收藏",
+    "featuredTranslation": "AI 翻译",
+    "trustOpenSource": "免费开源",
+    "trustLocalFirst": "纯本地处理",
+    "trustMultiEngine": "30+ AI 引擎",
+    "footerTagline": "免费开源 · 数据处理在本地浏览器完成",
+    "commandPaletteHint": "↑↓ 选择 · Enter 打开 · Esc 关闭",
+    "progressProbing": "连接检测中…",
+    "progressRateLimited": "限流冷却中…",
+    "resumeTranslation": "继续翻译",
+    "retranslate": "重新翻译",
+    "batchFilesExported": "已导出 {count} 个文件"
   },
   "tools": {
     "subtitleTranslator": {
       "title": "字幕翻译器",
-      "description": "批量翻译 SRT、ASS、VTT、SBV、LRC 字幕，支持 120+ 语言"
+      "description": "批量翻译 SRT、ASS、SSA、VTT、SBV、LRC 字幕，支持 130+ 语言"
     },
     "jsonTranslate": {
       "title": "JSON 多语言翻译",
-      "description": "批量翻译 i18n 语言包，支持 JSONPath 匹配和键名映射"
+      "description": "批量翻译 i18n 语言包，支持 JSONPath 匹配和字段映射"
     },
     "mdTranslator": {
       "title": "Markdown 翻译",
@@ -272,7 +310,7 @@
     },
     "dataBatch": {
       "title": "数据批处理",
-      "description": "Excel 表格批量去重、列提取、文本合并，多规则按序执行"
+      "description": "粘贴表格数据，按前两列去重并提取第三列。第二列为 Approved 时，第三列也参与去重。"
     },
     "textJoiner": {
       "title": "文本拼接",
@@ -291,7 +329,7 @@
       "description": "字段值映射和迁移，支持 JSONPath 定位"
     },
     "jsonValueSwapper": {
-      "title": "JSON 键值互换",
+      "title": "JSON 字段值互换",
       "description": "一键交换两个字段的值"
     },
     "jsonNodeInserter": {
@@ -308,15 +346,15 @@
     },
     "dataParserFlare": {
       "title": "Flare 书签转换",
-      "description": "浏览器书签与 Flare 格式互转"
+      "description": "浏览器书签转 Flare YAML（扁平化导入）"
     },
     "dataParserImgPrompt": {
       "title": "IMGPrompt 数据生成",
-      "description": "批量生成 IMGPrompt JSON 数据"
+      "description": "批量生成与预览 IMGPrompt JSON 词库"
     },
     "braceExpander": {
       "title": "格式批量生成",
-      "description": "一行模板批量展开成完整清单，语法照抄 bash 花括号展开"
+      "description": "一行模板批量展开成完整清单，语法兼容 Bash 花括号展开"
     }
   },
   "navigation": {
@@ -338,7 +376,7 @@
     "title": "ToolsByAI | 免费开源的 AI 翻译与数据处理工具集",
     "description": "ToolsByAI 集合 20 款免费工具：字幕、Markdown、JSON i18n 翻译，文本/JSON 批处理。30+ AI 引擎，全前端处理。",
     "homeTitle": "ToolsByAI 工具集",
-    "homeDescription": "20 款实用工具，涵盖多语言翻译、文本处理、JSON 编辑和数据转换，助力开发者和创作者提升效率。",
+    "homeDescription": "批量处理文本和文件，省下逐行修改、反复复制粘贴的时间。",
     "ogTitle": "ToolsByAI | 免费开源的 AI 翻译与数据处理工具集",
     "ogDescription": "ToolsByAI 集合 20 款免费工具：字幕、Markdown、JSON i18n 翻译，文本/JSON 批处理。30+ AI 引擎，全前端处理。"
   },
@@ -349,14 +387,13 @@
     "failure": "复制失败，请手动复制"
   },
   "TextDiff": {
-    "clientDescription": "在线对比两段文本或文件，双栏高亮所有差异，并一句话告诉你「第几行、第几个字段起不同」。适合核对代码、配置文件、CSV/表格数据的改动，支持纯文本、CSV/TSV、INI，自动识别 UTF-8 / GBK / Big5 / UTF-16LE 编码。",
+    "clientDescription": "对比两段文本或文件，双栏高亮差异并定位首处不同。支持纯文本、CSV、TSV、INI 和 JSON 文本。",
     "sideA": "A",
     "sideB": "B",
-    "pasteHere": "在此粘贴或输入文本，或拖入文件",
     "detectedAs": "识别为",
     "manualInput": "手动输入",
     "fill": "选择文件",
-    "clear": "清除",
+    "clearBoth": "清空两侧",
     "swap": "交换 A/B",
     "maximize": "放大",
     "exitMaximize": "退出放大",
@@ -398,9 +435,14 @@
     "exportDiffTooltip": "导出为统一 diff（.patch），可用于 git apply / 代码评审",
     "exportDone": "已导出 diff 文件",
     "similarityLabel": "相似度",
-    "encodingLabel": "文件编码",
     "contextLinesLabel": "上下文行数",
-    "formatLabel": "比对格式"
+    "formatLabel": "比对格式",
+    "emptyHint": "在两侧粘贴文本或拖入文件，即可实时对比差异",
+    "waitingOtherSide": "请在另一侧粘贴文本或拖入文件以开始比对",
+    "collapseInputs": "收起输入",
+    "expandInputs": "展开编辑",
+    "clearSide": "清空",
+    "dropFileHere": "松开以载入文件"
   },
   "feedback": {
     "feedback1": "反馈与建议",
@@ -421,7 +463,6 @@
   },
   "NotFound": {
     "title": "页面未找到",
-    "description": "你访问的页面不存在或已移动。",
-    "goHome": "返回首页"
+    "description": "你访问的页面不存在或已移动。"
   }
 }

@@ -10,16 +10,19 @@ interface Props {
   first: FirstDiff;
   /** Scroll the diff to the first difference. */
   onJump: () => void;
+  /** Dock flush inside the unified Diff Studio card. */
+  embedded?: boolean;
 }
 
 /** The signature one-line locator: "line N, field M differs" + before→after chips,
  *  click to jump. Calm success state when the two texts are identical. */
-const FirstDiffBanner = ({ first, onJump }: Props) => {
+const FirstDiffBanner = ({ first, onJump, embedded }: Props) => {
   const t = useTranslations("TextDiff");
+  const embeddedCls = embedded ? ` ${styles.bannerEmbedded}` : "";
 
   if (first.kind === "same") {
     return (
-      <div className={`${styles.banner} ${styles.bannerOk}`}>
+      <div className={`${styles.banner} ${styles.bannerOk}${embeddedCls}`}>
         <CheckOutlined className={styles.okIcon} aria-hidden />
         <span className={styles.bannerMsg}>{t("identical")}</span>
       </div>
@@ -64,7 +67,7 @@ const FirstDiffBanner = ({ first, onJump }: Props) => {
 
   return (
     <div
-      className={styles.banner}
+      className={`${styles.banner}${embeddedCls}`}
       role="button"
       tabIndex={0}
       onClick={onJump}

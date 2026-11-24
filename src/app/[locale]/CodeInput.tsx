@@ -23,13 +23,14 @@ interface CodeInputProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  ariaLabel?: string;
   minRows?: number;
   maxRows?: number;
   onDragOver?: React.DragEventHandler<HTMLTextAreaElement>;
   onDrop?: React.DragEventHandler<HTMLTextAreaElement>;
 }
 
-const CodeInput = ({ value, onChange, placeholder, minRows = 6, maxRows = 14, onDragOver, onDrop }: CodeInputProps) => {
+const CodeInput = ({ value, onChange, placeholder, ariaLabel, minRows = 6, maxRows = 14, onDragOver, onDrop }: CodeInputProps) => {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -143,6 +144,7 @@ const CodeInput = ({ value, onChange, placeholder, minRows = 6, maxRows = 14, on
           onDragOver={onDragOver}
           onDrop={onDrop}
           placeholder={placeholder}
+          aria-label={ariaLabel}
           spellCheck={false}
           style={{ fontSize: FONT_SIZE, lineHeight: `${LINE_HEIGHT}px` }}
         />

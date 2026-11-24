@@ -12,16 +12,30 @@
     "fileReadFailed": "ファイルの読み込みに失敗しました",
     "unrecognizedLangCodes": "認識できない言語コード：{codes}",
     "ignoredLangCodes": "認識できない言語コードを無視しました：{codes}",
+    "ignoredSourceLangCodes": "源言語と同じ翻訳先言語コードは無視しました：{codes}",
     "partialExportFailed": "一部の言語のエクスポートに失敗しました：{items}",
     "userGuide": "利用ガイド",
-    "apiKeyPrivacy": "このブラウザにのみ保存され、サーバーには同期されません。",
+    "apiKeyPrivacy": "このブラウザーに保存され、選択したサービスへのリクエストで送信されます。組み込みまたは独自の中継を使うと、中継先にもキーと翻訳対象のテキストが送られます。",
     "dragAndDropText": "クリックまたはファイルをここにドラッグしてアップロード",
+    "dropFilesHere": "ファイルをここにドロップ",
+    "uploadFile": "アップロード",
     "supportedFormats": "対応フォーマット：",
+    "unsupportedFileFormat": "未対応のファイル形式です：{files}（対応フォーマット：{formats}）",
     "configuration": "設定",
     "operation": "操作",
     "optional": "任意",
     "pleaseWait": "お待ちください…",
-    "pasteUploadContent": "またはここにテキストを入力・貼り付け",
+    "batchProcessing": "処理中 {current}/{total}: {fileName}",
+    "batchResult": "一括処理が完了しました。{total} 件中 {exported} 件を出力しました。",
+    "browserDownloadRequested": "ブラウザーにダウンロードを依頼しました：{fileName}",
+    "emptyResult": "処理が完了しました。結果は空です。",
+    "loadExample": "例を読み込む",
+    "fileEncoding": "ファイルエンコーディング",
+    "resetDefaults": "デフォルトに戻す",
+    "selectPreset": "プリセットを選択",
+    "lineCount": "{count} 行",
+    "apiKey": "API キー",
+    "pasteUploadContent": "テキストを入力・貼り付け、またはファイルをここにドラッグ＆ドロップ",
     "example": "例",
     "sourceLanguage": "翻訳元言語",
     "targetLanguage": "翻訳先言語",
@@ -77,7 +91,7 @@
     "sameLanguageTarget": "翻訳元と翻訳先が同じ言語です。自動的に翻訳先を調整しました：",
     "sameLanguageSource": "翻訳元と翻訳先が同じ言語です。自動的に翻訳元を調整しました：",
     "enterApiKey": "APIキーを入力するか、無料APIに切り替えてください。",
-    "enterApiUrl": "「その他のプロバイダー設定」でAPIエンドポイントを設定してください。",
+    "enterApiUrl": "「翻訳サービスの設定」でAPIエンドポイントを設定してください。",
     "serviceUnavailable": "{service} に一時的に接続できません。ネットワークとサービスのアドレスを確認し、しばらくしてから再試行するか、別の翻訳サービスをご利用ください。",
     "serviceUnavailableSwitched": "{service} に一時的に接続できないため、{fallback} に自動で切り替えました。元のサービスを使い続ける場合は、確認後に設定で戻してください。",
     "noFileUploaded": "処理するファイルをアップロードしてください。",
@@ -85,13 +99,15 @@
     "noSourceText": "テキストを入力または貼り付けてください。",
     "textExtracted": "テキスト抽出完了、",
     "sourceArea": "入力エリア",
-    "resultArea": "結果エリア",
     "translationMode": "翻訳モード",
     "textProcessed": "処理完了",
     "updateCount": "更新された項目数",
     "startProcess": "処理開始",
-    "result": "処理結果",
+    "result": "結果",
     "exportSettingTooltip": "設定をファイルにエクスポート",
+    "exportSettingsShare": "共有用の設定をエクスポート",
+    "exportSettingsBackup": "認証情報を含むバックアップ",
+    "exportSettingsBackupWarning": "このファイルには API キーと接続設定が平文で含まれます。安全な場所に保管してください。",
     "importSettingTooltip": "ファイルから設定をインポート",
     "exportSettingSuccess": "設定をエクスポートしました",
     "exportSettingError": "エクスポートに失敗しました。再試行してください",
@@ -102,6 +118,13 @@
     "removeCharsAfterTranslationTooltip": "翻訳完了後に指定した文字を自動的に削除します（複数はスペースで区切る）",
     "search": "検索",
     "noMatches": "一致するツールがありません",
+    "selectAllSupported": "対応言語を全選択（{count}）",
+    "zipMultiLanguage": "ZIP でまとめてダウンロード",
+    "zipMultiLanguageTooltip": "多言語モードでは、このファイルの全訳文を 1 つの ZIP にまとめます。ブラウザが連続ダウンロードをブロックするのを防ぎます。ソースファイルごとに 1 つの ZIP です。",
+    "zipExported": "ZIP をエクスポートしました：{fileName}（{count} ファイル）",
+    "zipExportedToFolder": "{dir} に保存しました：{fileName}（ZIP、{count} ファイル）",
+    "zipTooLarge": "推定出力は約 {size} MB で、{limit} MB のパッキング上限を超えています — ファイルを個別にダウンロードします。ブラウザが連続ダウンロードをブロックする場合があります。このページでの複数ファイルのダウンロードを許可するか、書き出し先フォルダを設定してください。",
+    "zipExportFailed": "ZIP の書き出しに失敗し、個別保存も失敗しました：{error}",
     "clearAll": "すべてクリア",
     "cancel": "キャンセル",
     "apply": "適用",
@@ -115,7 +138,7 @@
     "requestTimeoutSec": "タイムアウト",
     "requestTimeoutSecTooltip": "リクエストあたりの最大待機時間（秒）。LLMの思考時間は長いため、180秒以上を推奨します。",
     "customExportFilename": "エクスポートファイル名の形式",
-    "customExportFilenameTooltip": "'{'name'}' = 元のファイル名, '{'lang'}' = 言語, '{'ext'}' = 拡張子, '{'date'}' = 日付, '{'time'}' = 時間；多言語モードでは '{'lang'}' が自動追加され、ファイル名の競合を防ぎます",
+    "customExportFilenameTooltip": "'{'name'}' = 元のファイル名, '{'lang'}' = 言語コード, '{'langName'}' = 言語名 (空白と括弧はアンダースコアに置き換わります), '{'ext'}' = 拡張子, '{'date'}' = 日付, '{'time'}' = 時間；多言語モードでは '{'lang'}' が自動追加され、ファイル名の競合を防ぎます。言語名は ISO 言語コードではないため、メディアサーバーが言語を自動認識できない場合があります。必要な場合は '{'lang'}' を使用してください。",
     "partialFailureTitle": "{count}行の翻訳に失敗しました",
     "partialFailureDesc": "これらの行は原文のまま残っており、ファイル構造は保たれています。再試行は該当行だけを送信し、残りはキャッシュから復元します。",
     "partialFailureWhy": "無料・自前サーバーで起きやすく、たいてい設定の問題ではありません。",
@@ -135,7 +158,7 @@
     "apiStatusFailed": "接続失敗",
     "apiStatusTimeout": "接続がタイムアウトしました",
     "testConnection": "接続テスト",
-    "moreProviderSettings": "その他のプロバイダー設定",
+    "translationServiceSettings": "翻訳サービスの設定",
     "format": "フォーマット",
     "formatTooltip": "フォーマット：空行および先頭・末尾の空白を除去",
     "resultToSource": "結果 ➔ 原文",
@@ -178,14 +201,12 @@
     "errorHint429": "リクエストが多すぎます。しばらくしてから再試行してください",
     "errorHint456": "今期の翻訳クォータを使い切りました",
     "errorHint5xx": "サーバーエラーです。しばらくしてから再試行してください",
-    "errorHintRelay": "ネットワークエラー（CORS 制限の可能性があります）。「その他のプロバイダー設定」で「API 中継」を有効にしてください",
-    "errorHintRelay403": "API が 403 Forbidden を返しました。「その他のプロバイダー設定」で「API 中継」を有効にしてください",
+    "errorHintRelay": "ネットワークエラー（CORS 制限の可能性があります）。「翻訳サービスの設定」で「API 中継」を有効にしてください",
+    "errorHintRelay403": "API が 403 Forbidden を返しました。「翻訳サービスの設定」で「API 中継」を有効にしてください",
     "errorHintCors": "このアドレスに接続できません。アドレスが正しいか、サービス側でクロスオリジン（CORS）が許可されているかを確認してください。自前のゲートウェイやローカルモデルでは自分で有効にする必要があります。または自分の API 中継をご利用ください",
     "errorHintGeminiKey": "Gemini に接続できません。まずネットワークを確認してください（一部のネットワークでは Google サービスに直接接続できません）。ネットワークに問題がなければ、2026年6月19日以降 Google は無制限の API キーを拒否しています。AI Studio でキーを再生成する（デフォルトで制限付き）か、Google Cloud コンソールで既存キーに Gemini API 制限を追加してください",
     "rateLimitCooldown": "レート制限に達したため少し待機し、自動的に再試行します",
     "faqHeading": "よくある質問",
-    "homeIndexEyebrow": "索引",
-    "homeCategoryEyebrow": "分類 {n} 件",
     "openNavigation": "ナビゲーションを開く",
     "goHome": "ホームへ戻る",
     "primaryNav": "メインナビゲーション",
@@ -197,16 +218,33 @@
     "selectLanguage": "言語を選択",
     "noMatchFound": "該当なし",
     "backToTop": "トップへ戻る",
-    "exportOptions": "エクスポートオプション"
+    "exportOptions": "エクスポートオプション",
+    "searchToolsPlaceholder": "ツールや形式を検索（SRT、Markdown、JSON など）…",
+    "quickJump": "クイック移動",
+    "recentTools": "最近使用",
+    "pinnedTools": "ピン留め",
+    "pinTool": "ピン留めする",
+    "unpinTool": "ピン留めを解除",
+    "featuredTranslation": "AI 翻訳",
+    "trustOpenSource": "無料・オープンソース",
+    "trustLocalFirst": "ローカルブラウザ処理",
+    "trustMultiEngine": "30+ AI エンジン",
+    "footerTagline": "無料・オープンソース · 処理はお使いのブラウザ内で完結",
+    "commandPaletteHint": "↑↓ 選択 · Enter 開く · Esc 閉じる",
+    "progressProbing": "接続を確認中…",
+    "progressRateLimited": "レート制限のため待機中…",
+    "resumeTranslation": "翻訳を再開",
+    "retranslate": "もう一度翻訳",
+    "batchFilesExported": "{count} 件のファイルを出力しました"
   },
   "tools": {
     "subtitleTranslator": {
       "title": "字幕翻訳機",
-      "description": "SRT、ASS、VTT、SBV、LRC字幕を一括翻訳、120以上の言語に対応"
+      "description": "SRT、ASS、SSA、VTT、SBV、LRC字幕を一括翻訳、120以上の言語に対応"
     },
     "jsonTranslate": {
       "title": "i18n JSON翻訳",
-      "description": "i18n 言語ファイルを一括翻訳、JSONPath マッチとキー名マッピングに対応"
+      "description": "i18n 言語ファイルを一括翻訳、JSONPath マッチとフィールドマッピングに対応"
     },
     "mdTranslator": {
       "title": "Markdown翻訳",
@@ -230,7 +268,7 @@
     },
     "dataBatch": {
       "title": "データ一括処理",
-      "description": "Excel 表データの一括重複削除・列抽出・テキスト結合、複数ルールを順次実行"
+      "description": "表のデータを貼り付けると、最初の2列を基準に重複を除き、3列目を抽出します。2列目が Approved の場合は、3列目も重複判定に使います。"
     },
     "textJoiner": {
       "title": "テキスト結合ツール",
@@ -249,7 +287,7 @@
       "description": "フィールド値のマッピングと移行、JSONPath位置特定に対応"
     },
     "jsonValueSwapper": {
-      "title": "JSONキー値交換",
+      "title": "JSONフィールド値交換",
       "description": "2つのフィールドの値をワンクリックで交換"
     },
     "jsonNodeInserter": {
@@ -266,11 +304,11 @@
     },
     "dataParserFlare": {
       "title": "Flareブックマーク変換",
-      "description": "ブラウザブックマークとFlare形式の相互変換"
+      "description": "ブックマーク HTML を Flare YAML に変換（フラット化）"
     },
     "dataParserImgPrompt": {
       "title": "IMGPromptデータ生成",
-      "description": "IMGPrompt JSONデータを一括生成"
+      "description": "IMGPrompt JSON 語彙データの一括生成とプレビュー"
     },
     "textDiff": {
       "title": "テキスト差分",
@@ -288,7 +326,7 @@
         },
         {
           "q": "空白や大文字小文字の違いを無視するにはどうすればよいですか？",
-          "a": "「先頭/末尾の空白を無視」をチェックすると先頭末尾の空白の違いをスキップし、「大文字小文字を無視」で文字の大文字小文字の違いを無視します。両方を同時に有効にできます — フォーマットされたコードや設定ファイルの比較に便利です。"
+          "a": "「前後の空白を無視」をチェックすると先頭末尾の空白の違いをスキップし、「大文字・小文字を無視」で文字の大文字小文字の違いを無視します。両方を同時に有効にできます — フォーマットされたコードや設定ファイルの比較に便利です。"
         },
         {
           "q": "比較結果をエクスポートできますか？",
@@ -316,7 +354,7 @@
     },
     "braceExpander": {
       "title": "ブレース展開",
-      "description": "1 行のテンプレートから完全なリストへ一括展開（bash のブレース展開と同じ構文）"
+      "description": "1 行のテンプレートから完全なリストへ一括展開（Bash のブレース展開に対応）"
     }
   },
   "navigation": {
@@ -338,7 +376,7 @@
     "title": "ToolsByAI | 無料で使えるAI翻訳＆データ処理ツール集",
     "description": "ToolsByAI、20 個の無料ツール：字幕・Markdown・JSON i18n 翻訳、テキストや JSON 一括処理。30+ AI エンジン。",
     "homeTitle": "ToolsByAI ツールセット",
-    "homeDescription": "20 ツール。多言語翻訳、テキスト処理、JSONデータ変換など、開発者とクリエイターの効率向上を支援。",
+    "homeDescription": "テキストやファイルをまとめて処理し、1行ずつ編集したり何度もコピーして貼り付けたりする手間を省けます。",
     "ogTitle": "ToolsByAI | 無料で使えるAI翻訳＆データ処理ツール集",
     "ogDescription": "ToolsByAI、20 個の無料ツール：字幕・Markdown・JSON i18n 翻訳、テキストや JSON 一括処理。30+ AI エンジン。"
   },
@@ -367,18 +405,16 @@
   },
   "NotFound": {
     "title": "ページが見つかりません",
-    "description": "アクセスしたページは存在しないか移動されました。",
-    "goHome": "ホームへ戻る"
+    "description": "アクセスしたページは存在しないか移動されました。"
   },
   "TextDiff": {
-    "clientDescription": "ブラウザ上で2つのテキストまたはファイルを並べて比較し、すべての差異をハイライト表示します。最初に異なる行・フィールドを一言で示します。プレーンテキスト・CSV/TSV・INI に対応し、UTF-8 / GBK / Big5 / UTF-16LE エンコードを自動検出。",
+    "clientDescription": "2つのテキストやファイルを左右に並べて比較し、差分を強調表示して最初の違いを見つけます。プレーンテキスト、CSV、TSV、INI、テキストとしての JSON に対応します。",
     "sideA": "A",
     "sideB": "B",
-    "pasteHere": "テキストを貼り付け・入力するか、ファイルをドロップ",
     "detectedAs": "検出結果",
     "manualInput": "手動入力",
     "fill": "ファイルを読み込む",
-    "clear": "クリア",
+    "clearBoth": "両側をクリア",
     "swap": "A/B を入れ替え",
     "maximize": "拡大",
     "exitMaximize": "拡大を終了",
@@ -420,8 +456,13 @@
     "exportDiffTooltip": "統合 diff（.patch）としてエクスポート（git apply やレビューツールで利用可）",
     "exportDone": "diff ファイルをエクスポートました",
     "similarityLabel": "類似度",
-    "encodingLabel": "ファイルエンコーディング",
     "contextLinesLabel": "コンテキスト行数",
-    "formatLabel": "比較形式"
+    "formatLabel": "比較形式",
+    "emptyHint": "両側にテキストを貼り付けるかファイルをドロップすると、リアルタイムで差分を比較できます",
+    "waitingOtherSide": "比較を開始するには、もう片側にもテキストまたはファイルを追加してください",
+    "collapseInputs": "入力を折りたたむ",
+    "expandInputs": "入力を編集",
+    "clearSide": "クリア",
+    "dropFileHere": "ドロップしてファイルを読み込む"
   }
 }

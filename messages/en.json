@@ -12,16 +12,30 @@
     "fileReadFailed": "Failed to read the file",
     "unrecognizedLangCodes": "Unrecognized language codes: {codes}",
     "ignoredLangCodes": "Ignored unrecognized language codes: {codes}",
+    "ignoredSourceLangCodes": "Ignored target language codes identical to the source language: {codes}",
     "partialExportFailed": "Failed to export some languages: {items}",
     "userGuide": "User guide",
-    "apiKeyPrivacy": "Saved in this browser only — never synced to a server.",
+    "apiKeyPrivacy": "Saved in this browser and sent with requests to the selected service. If a built-in proxy or custom relay is used, it also receives the key and text.",
     "dragAndDropText": "Click or drag file here to upload",
+    "dropFilesHere": "Drop files here",
+    "uploadFile": "Upload",
     "supportedFormats": "Supported formats:",
+    "unsupportedFileFormat": "Unsupported file format: {files} (supported: {formats})",
     "configuration": "Configuration",
     "operation": "Operation",
     "optional": "Optional",
     "pleaseWait": "Please wait...",
-    "pasteUploadContent": "Or type/paste text here",
+    "batchProcessing": "Processing {current}/{total}: {fileName}",
+    "batchResult": "Batch complete. {exported} of {total} files output.",
+    "browserDownloadRequested": "Sent to the browser for download: {fileName}",
+    "emptyResult": "Processing complete. The result is empty.",
+    "loadExample": "Load example",
+    "fileEncoding": "File encoding",
+    "resetDefaults": "Reset defaults",
+    "selectPreset": "Select preset",
+    "lineCount": "{count} lines",
+    "apiKey": "API Key",
+    "pasteUploadContent": "Type or paste text, or drag and drop files here",
     "example": "Example",
     "sourceLanguage": "Source language",
     "targetLanguage": "Target language",
@@ -81,7 +95,7 @@
     "sameLanguageTarget": "Source and target languages are the same; automatically adjusted the target to",
     "sameLanguageSource": "Source and target languages are the same; automatically adjusted the source to",
     "enterApiKey": "Enter API key or switch to Free API.",
-    "enterApiUrl": "Please configure the API URL in 'More provider settings'.",
+    "enterApiUrl": "Please configure the API URL in 'Translation service settings'.",
     "serviceUnavailable": "{service} is temporarily unreachable — check your network and the service address, try again later, or switch to a different translation service.",
     "serviceUnavailableSwitched": "{service} is temporarily unreachable — switched automatically to {fallback}. Check it and switch back in settings if you want to keep using it.",
     "noFileUploaded": "Please upload a file to process first.",
@@ -89,7 +103,6 @@
     "noSourceText": "Please enter or paste text content.",
     "textExtracted": "Text extracted, ",
     "sourceArea": "Input area",
-    "resultArea": "Result area",
     "translationMode": "Translation mode",
     "textProcessed": "Processing complete",
     "updateCount": "Updated entries",
@@ -105,6 +118,9 @@
     "replaceText": "Replace text",
     "generateJson": "Generate JSON",
     "exportSettingTooltip": "Export configuration to file",
+    "exportSettingsShare": "Export shareable settings",
+    "exportSettingsBackup": "Back up with credentials",
+    "exportSettingsBackupWarning": "This file contains API keys and connection settings in plain text. Keep it private.",
     "importSettingTooltip": "Import configuration from file",
     "exportSettingSuccess": "Settings exported",
     "exportSettingError": "Export failed, please retry",
@@ -115,6 +131,13 @@
     "removeCharsAfterTranslationTooltip": "Automatically remove specified characters after translation (separate multiple with spaces)",
     "search": "Search",
     "noMatches": "No matching tools",
+    "selectAllSupported": "Select all supported ({count})",
+    "zipMultiLanguage": "Download as one ZIP",
+    "zipMultiLanguageTooltip": "In multi-language mode, pack this file's translations into one ZIP. Avoids the browser blocking a run of separate downloads; one ZIP per source file.",
+    "zipExported": "ZIP exported: {fileName} ({count} files)",
+    "zipExportedToFolder": "Saved to {dir}: {fileName} (ZIP, {count} files)",
+    "zipTooLarge": "Estimated output is about {size} MB, above the {limit} MB packing limit — downloading files individually instead. Your browser may block multiple downloads; allow multiple downloads for this page, or set an export folder.",
+    "zipExportFailed": "ZIP export failed: {error}",
     "clearAll": "Clear all",
     "cancel": "Cancel",
     "apply": "Apply",
@@ -128,7 +151,7 @@
     "requestTimeoutSec": "Timeout",
     "requestTimeoutSecTooltip": "Maximum wait per request (seconds). LLM thinking takes longer; 180s or more recommended.",
     "customExportFilename": "Export filename pattern",
-    "customExportFilenameTooltip": "'{'name'}' = original filename, '{'lang'}' = language, '{'ext'}' = extension, '{'date'}' = date, '{'time'}' = time; in multi-language mode '{'lang'}' is added automatically to avoid name clashes",
+    "customExportFilenameTooltip": "'{'name'}' = original filename, '{'lang'}' = language code, '{'langName'}' = language name (spaces and parentheses become underscores), '{'ext'}' = extension, '{'date'}' = date, '{'time'}' = time; in multi-language mode '{'lang'}' is added automatically to avoid name clashes. Language names are not ISO codes, so media servers may not detect the language — use '{'lang'}' when that matters.",
     "partialFailureTitle": "{count} line(s) failed",
     "partialFailureDesc": "Those lines kept their original text, so the file structure is intact. Retry re-sends only them; the rest come from cache.",
     "partialFailureWhy": "Common with free and self-hosted endpoints — usually not a problem with your setup.",
@@ -148,7 +171,7 @@
     "apiStatusFailed": "Connection failed",
     "apiStatusTimeout": "Connection timed out",
     "testConnection": "Test connection",
-    "moreProviderSettings": "More provider settings",
+    "translationServiceSettings": "Translation service settings",
     "networkUnavailable": "Translation service is temporarily unreachable — could be a network issue or the service is having a hiccup. Please try again later, or switch to a different translation service.",
     "translationTimeout": "Translation request timed out — could be a slow network or the service is taking too long to respond. Please try again later, or switch to a different translation service.",
     "translationTimeoutLocal": "Local model translation timed out. Common causes: concurrency higher than your local server's parallel slots, so requests queue there until they time out; or the model stuck in a repeat loop (usually a wrong source language). Lower this service's \"Call parameters → Concurrent lines\", or raise \"Advanced settings → Timeout\", and make sure the selected source language matches the actual text.",
@@ -178,14 +201,12 @@
     "errorHint429": "Rate limit exceeded, please retry later",
     "errorHint456": "Translation quota exhausted for this billing period",
     "errorHint5xx": "Server error, please retry later",
-    "errorHintRelay": "Network error (possibly CORS) — enable \"API relay\" under \"More provider settings\"",
-    "errorHintRelay403": "The API returned 403 Forbidden — enable \"API relay\" under \"More provider settings\"",
+    "errorHintRelay": "Network error (possibly CORS) — enable \"API relay\" under \"Translation service settings\"",
+    "errorHintRelay403": "The API returned 403 Forbidden — enable \"API relay\" under \"Translation service settings\"",
     "errorHintCors": "Can't reach this endpoint — check the address, and make sure the service allows cross-origin requests (CORS). Self-hosted gateways and local models have to enable it themselves, or use your own API relay",
     "errorHintGeminiKey": "Cannot reach Gemini: check your network first (some networks cannot reach Google services directly). If the network is fine, Google has been rejecting unrestricted API keys since June 19, 2026 — regenerate your key in AI Studio (restricted by default) or add a Gemini API restriction to the old key in Google Cloud Console",
     "rateLimitCooldown": "Rate limited — pausing briefly, will retry automatically",
     "faqHeading": "FAQ",
-    "homeIndexEyebrow": "Index",
-    "homeCategoryEyebrow": "{n} categories",
     "openNavigation": "Open navigation",
     "goHome": "Go to homepage",
     "primaryNav": "Primary navigation",
@@ -197,12 +218,29 @@
     "selectLanguage": "Select language",
     "noMatchFound": "No match",
     "backToTop": "Back to top",
-    "exportOptions": "Export options"
+    "exportOptions": "Export options",
+    "searchToolsPlaceholder": "Search tools or formats (SRT, Markdown, JSON)...",
+    "quickJump": "Quick jump",
+    "recentTools": "Recently used",
+    "pinnedTools": "Pinned",
+    "pinTool": "Pin tool",
+    "unpinTool": "Unpin tool",
+    "featuredTranslation": "AI Translation",
+    "trustOpenSource": "Free & open source",
+    "trustLocalFirst": "Local browser processing",
+    "trustMultiEngine": "30+ AI engines",
+    "footerTagline": "Free & open source · Processing runs locally in your browser",
+    "commandPaletteHint": "↑↓ Navigate · Enter Open · Esc Close",
+    "progressProbing": "Checking connection…",
+    "progressRateLimited": "Rate limited, pausing…",
+    "resumeTranslation": "Resume translation",
+    "retranslate": "Translate again",
+    "batchFilesExported": "{count} files exported"
   },
   "tools": {
     "subtitleTranslator": {
       "title": "Subtitle Translator",
-      "description": "Batch translate SRT, ASS, VTT, SBV, LRC subtitles. 120+ languages"
+      "description": "Batch translate SRT, ASS, SSA, VTT, SBV, LRC subtitles. 130+ languages"
     },
     "jsonTranslate": {
       "title": "JSON Multi-Language Translator",
@@ -230,7 +268,7 @@
     },
     "dataBatch": {
       "title": "Batch Data Processor",
-      "description": "Excel batch data processing — dedup, column extraction, text merge, custom rules chained in sequence"
+      "description": "Paste table data to deduplicate by the first two columns and extract the third. When the second column is Approved, the third column is also used to identify duplicates."
     },
     "textJoiner": {
       "title": "Text Joiner",
@@ -266,11 +304,11 @@
     },
     "dataParserFlare": {
       "title": "Flare Bookmark Converter",
-      "description": "Convert bookmarks to/from Flare format"
+      "description": "Convert bookmark HTML to Flare YAML (flattened)"
     },
     "dataParserImgPrompt": {
       "title": "IMGPrompt Data Gen",
-      "description": "Batch generate IMGPrompt JSON data"
+      "description": "Batch generate and preview IMGPrompt JSON tag libraries"
     },
     "textDiff": {
       "title": "Text Diff",
@@ -288,7 +326,7 @@
         },
         {
           "q": "How do I ignore whitespace or case differences?",
-          "a": "Check 'Ignore Leading/Trailing Whitespace' to skip leading/trailing space differences, and 'Ignore Case' to ignore letter case differences. Both can be enabled simultaneously — useful for comparing formatted code or config files."
+          "a": "Check 'Ignore surrounding whitespace' to skip leading/trailing space differences, and 'Ignore Case' to ignore letter case differences. Both can be enabled simultaneously — useful for comparing formatted code or config files."
         },
         {
           "q": "Can I export the comparison result?",
@@ -338,7 +376,7 @@
     "title": "ToolsByAI | Free Open Source AI Translation & Data Tools",
     "description": "ToolsByAI: 20 free open-source tools for subtitle, Markdown, JSON i18n translation and text/JSON batch processing. 30+ AI engines.",
     "homeTitle": "ToolsByAI Toolset",
-    "homeDescription": "20 tools for translation, text, JSON, and data conversion. Boost efficiency for developers and creators.",
+    "homeDescription": "Work through text and files in batches, saving time on line-by-line edits and repeated copying and pasting.",
     "ogTitle": "ToolsByAI | Free Open Source AI Translation & Data Tools",
     "ogDescription": "ToolsByAI: 20 free open-source tools for subtitle, Markdown, JSON i18n translation and text/JSON batch processing. 30+ AI engines."
   },
@@ -367,18 +405,16 @@
   },
   "NotFound": {
     "title": "Page not found",
-    "description": "The page you visited doesn't exist or has been moved.",
-    "goHome": "Back to home"
+    "description": "The page you visited doesn't exist or has been moved."
   },
   "TextDiff": {
-    "clientDescription": "Compare two texts or files in your browser: side-by-side highlighting of every difference, plus a one-line pointer to the exact line and field where they first diverge. Works on plain text, CSV/TSV and INI, with automatic UTF-8 / GBK / Big5 / UTF-16LE encoding detection.",
+    "clientDescription": "Compare two texts or files side by side, highlight changes, and find the first difference. Supports plain text, CSV, TSV, INI, and JSON as text.",
     "sideA": "A",
     "sideB": "B",
-    "pasteHere": "Paste or type text here, or drop a file",
     "detectedAs": "Detected as",
     "manualInput": "Manual input",
     "fill": "Load file",
-    "clear": "Clear",
+    "clearBoth": "Clear both sides",
     "swap": "Swap A/B",
     "maximize": "Maximize",
     "exitMaximize": "Exit maximize",
@@ -420,8 +456,13 @@
     "exportDiffTooltip": "Export as a unified diff (.patch) — usable with git apply / review tools",
     "exportDone": "Diff file exported",
     "similarityLabel": "Similarity",
-    "encodingLabel": "File encoding",
     "contextLinesLabel": "Context lines",
-    "formatLabel": "Comparison format"
+    "formatLabel": "Comparison format",
+    "emptyHint": "Paste text or drop files on both sides to compare in real time",
+    "waitingOtherSide": "Add text or drop a file on the other side to start comparing",
+    "collapseInputs": "Hide inputs",
+    "expandInputs": "Edit inputs",
+    "clearSide": "Clear",
+    "dropFileHere": "Drop file to load"
   }
 }

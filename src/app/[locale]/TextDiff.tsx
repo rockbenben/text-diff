@@ -1,21 +1,33 @@
 "use client";
 
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, App, Button, Checkbox, Divider, Segmented, Select, Space, Tooltip, Typography, Upload } from "antd";
-import { SwapOutlined, UpOutlined, DownOutlined, ClearOutlined, CopyOutlined, DownloadOutlined, FullscreenOutlined, FullscreenExitOutlined } from "@ant-design/icons";
+import { Alert, App, Button, Segmented, Select, Space, Tooltip, Typography, Upload } from "antd";
+import {
+  ClearOutlined,
+  CloseOutlined,
+  CopyOutlined,
+  DownloadOutlined,
+  DownOutlined,
+  EditOutlined,
+  FileTextOutlined,
+  FullscreenExitOutlined,
+  FullscreenOutlined,
+  SwapOutlined,
+  UploadOutlined,
+  UpOutlined,
+} from "@ant-design/icons";
 import { useTranslations } from "next-intl";
 import { createPatch } from "diff";
 import { decodeFileBytes, normalizeNewlines, getFileTypePresetConfig } from "@/app/utils";
 import { useLocalStorage } from "@/app/hooks/useLocalStorage";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
-import { useIsMobile } from "@/app/hooks/useIsMobile";
+import { useFileExport } from "@/app/hooks/useFileExport";
 import { computeDiff, detectFormat } from "./diffEngine";
 import type { FormatKind } from "./formats";
 import DiffPane, { type DiffPaneHandle } from "./DiffPane";
 import FirstDiffBanner from "./FirstDiffBanner";
 import CodeInput from "./CodeInput";
 import styles from "./textDiff.module.css";
-import { useFileExport } from "@/app/hooks/useFileExport";
 
 const ENCODINGS = ["utf-8", "gbk", "big5", "utf-16le"] as const;
 const FORMATS: FormatKind[] = ["plain", "csv", "tsv", "ini", "json"];
@@ -24,29 +36,56 @@ const FORMATS: FormatKind[] = ["plain", "csv", "tsv", "ini", "json"];
 // still switch to "all files").
 const ACCEPT = `${getFileTypePresetConfig("richText").accept},text/*`;
 
+const SAMPLE_A = [
+  "id,service,region,timeout_ms,status",
+  "101,auth-gateway,us-east,1200,active",
+  "102,billing-core,us-east,2500,active",
+  "103,cache-edge,eu-west,800,active",
+  "104,email-worker,ap-south,3000,active",
+  "105,file-ingest,us-west,4500,active",
+  "106,media-transcode,eu-central,6000,active",
+  "107,search-index,us-east,1800,active",
+  "108,legacy-webhook,us-east,2000,beta",
+].join("\n");
+
+const SAMPLE_B = [
+  "id,service,region,timeout_ms,status",
+  "101,auth-gateway,us-east,1200,active",
+  "102,billing-core,us-east,2500,active",
+  "103,cache-edge,eu-west,950,active",
+  "104,email-worker,ap-south,3000,active",
+  "106,media-transcode,eu-central,6000,active",
+  "107,search-index,us-east,1800,active",
+  "108,legacy-webhook,us-east,2000,stable",
+  "109,audit-stream,eu-west,1500,active",
+].join("\n");
+
 interface SideState { text: string; bytes: ArrayBuffer | null; filename: string | null; encoding: string; }
 const emptySide: SideState = { text: "", bytes: null, filename: null, encoding: "utf-8" };
 
 const countLines = (s: string) => (s === "" ? 0 : s.split("\n").length);
+const isFileDrag = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
 
 const TextDiff = () => {
   const t = useTranslations("TextDiff");
+  const tCommon = useTranslations("common");
   const { message } = App.useApp();
   const exportFile = useFileExport();
-  const isMobile = useIsMobile();
 
   const [a, setA] = useState<SideState>(emptySide);
   const [b, setB] = useState<SideState>(emptySide);
   const [formatOverride, setFormatOverride] = useLocalStorage<FormatKind | "auto">("text-diff-format", "auto");
   const [ignoreWhitespace, setIgnoreWhitespace] = useLocalStorage("text-diff-ignoreWhitespace", false);
   const [ignoreCase, setIgnoreCase] = useLocalStorage("text-diff-ignoreCase", false);
-  const [charLevel, setCharLevel] = useLocalStorage("text-diff-charLevel", false);
+  const [charLevel, setCharLevel] = useLocalStorage("text-diff-charLevel", true);
   const [diffOnly, setDiffOnly] = useLocalStorage("text-diff-diffOnly", true);
   const [context, setContext] = useLocalStorage("text-diff-context", 1);
   const [view, setView] = useLocalStorage<"split" | "unified">("text-diff-view", "split");
   const [hunkIdx, setHunkIdx] = useState(0);
   const [forceCompute, setForceCompute] = useState(false); // user opted into a full diff after a timeout
   const [maximized, setMaximized] = useState(false); // fullscreen the diff for large-screen comparison
+  const [inputsCollapsed, setInputsCollapsed] = useState(false);
+  const [dragSide, setDragSide] = useState<"a" | "b" | null>(null);
   const { copyToClipboard } = useCopyToClipboard();
 
   const paneRef = useRef<DiffPaneHandle>(null);
@@ -62,6 +101,7 @@ const TextDiff = () => {
   const aText = useDeferredValue(a.text);
   const bText = useDeferredValue(b.text);
   const bothPresent = aText.trim() !== "" && bText.trim() !== "";
+  const hasAnyContent = Boolean(a.text || b.text || a.bytes || b.bytes);
 
   const format: FormatKind = useMemo(
     () => (formatOverride !== "auto" ? formatOverride : detectFormat(a.filename ?? b.filename, aText || bText)),
@@ -95,6 +135,7 @@ const TextDiff = () => {
   // surface (banner, toolbar, readout, pane) skips, leaving the warning + force.
   const aborted = !!computed?.aborted;
   const result = aborted ? null : computed;
+  const showCollapsedBar = inputsCollapsed && !!result;
 
   // When the diff recomputes (text/options changed), the old block index is
   // stale — reset it so the "i / n" counter can't show an impossible i > n.
@@ -115,7 +156,7 @@ const TextDiff = () => {
         if (seq !== loadSeq.current[side]) return; // superseded by a newer load or a user edit
         const next: SideState = { text, bytes: buffer, filename: file.name, encoding: "utf-8" };
         (side === "a" ? setA : setB)(next);
-        if (/�/.test(text)) message.warning(t("notTextFile"));
+        if (/\uFFFD/.test(text)) message.warning(t("notTextFile"));
       } catch {
         if (seq !== loadSeq.current[side]) return;
         // 解码失败【仍然留住 bytes】。右上角那个编码选择器以 s.bytes 为渲染
@@ -148,8 +189,30 @@ const TextDiff = () => {
     (side === "a" ? setA : setB)((prev) => ({ ...prev, text, bytes: null, filename: null }));
   };
 
+  const clearSide = (side: "a" | "b") => {
+    loadSeq.current[side]++;
+    (side === "a" ? setA : setB)(emptySide);
+  };
+
+  const loadSample = () => {
+    loadSeq.current.a++;
+    loadSeq.current.b++;
+    setA({ text: SAMPLE_A, bytes: null, filename: "config-v1.csv", encoding: "utf-8" });
+    setB({ text: SAMPLE_B, bytes: null, filename: "config-v2.csv", encoding: "utf-8" });
+    setInputsCollapsed(false);
+  };
+
   const swap = () => { loadSeq.current.a++; loadSeq.current.b++; setA(b); setB(a); };
-  const clearAll = () => { loadSeq.current.a++; loadSeq.current.b++; setA(emptySide); setB(emptySide); setHunkIdx(0); setForceCompute(false); setMaximized(false); };
+  const clearAll = () => {
+    loadSeq.current.a++;
+    loadSeq.current.b++;
+    setA(emptySide);
+    setB(emptySide);
+    setHunkIdx(0);
+    setForceCompute(false);
+    setMaximized(false);
+    setInputsCollapsed(false);
+  };
 
   // While maximized: Esc exits, and the page body is scroll-locked behind the
   // fixed overlay so a stray wheel/trackpad scroll can't move the hidden page.
@@ -211,41 +274,96 @@ const TextDiff = () => {
   // The currently-navigated hunk — highlighted in DiffPane so prev/next gives
   // visible feedback even when the (folded) diff fits the viewport and nothing
   // actually scrolls.
-  const activeHunk = result && result.hunks.length ? result.hunks[Math.min(hunkIdx, result.hunks.length - 1)] : undefined;
+  const activeHunkIndex = result && result.hunks.length ? Math.min(hunkIdx, result.hunks.length - 1) : undefined;
+  const activeHunk = activeHunkIndex !== undefined && result ? result.hunks[activeHunkIndex] : undefined;
 
   const renderSide = (side: "a" | "b") => {
     const s = side === "a" ? a : b;
+    const sideLabel = side === "a" ? t("sideA") : t("sideB");
+    const copyLabel = side === "a" ? t("copyA") : t("copyB");
+    const lines = countLines(s.text);
+    const isDragging = dragSide === side;
+
     return (
-      <div key={side} className={styles.pane}>
+      <div
+        key={side}
+        className={`${styles.pane}${isDragging ? ` ${styles.paneDragging}` : ""}`}
+        onDragOver={(e) => {
+          if (!isFileDrag(e)) return;
+          e.preventDefault();
+          if (dragSide !== side) setDragSide(side);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setDragSide((cur) => (cur === side ? null : cur));
+          }
+        }}
+        onDrop={(e) => {
+          const f = e.dataTransfer.files?.[0];
+          if (isFileDrag(e) || f) {
+            e.preventDefault();
+          }
+          setDragSide(null);
+          if (f) loadFile(side, f);
+        }}>
         <div className={styles.paneHead}>
-          <span className={styles.paneTag}>
+          <span className={`${styles.paneTag} ${side === "a" ? styles.paneTagA : styles.paneTagB}`}>
             <i aria-hidden />
-            {side === "a" ? t("sideA") : t("sideB")}
+            {sideLabel}
           </span>
-          <span className={styles.paneFile} title={s.filename ?? t("manualInput")}>
-            {s.filename ?? t("manualInput")}
+          <span className={styles.paneFile} title={isDragging ? t("dropFileHere") : (s.filename ?? t("manualInput"))}>
+            {isDragging ? t("dropFileHere") : (s.filename ?? t("manualInput"))}
           </span>
+          {s.text !== "" && (
+            <span className={styles.paneMeta}>{tCommon("lineCount", { count: lines })}</span>
+          )}
           <span className={styles.paneTools}>
             {/* Encoding only matters for decoding uploaded bytes — surface it
                 contextually once a file is loaded, not as a dead disabled
                 control that clutters the manual-input default state. */}
             {s.bytes && (
               <Select
-                size="small" value={s.encoding} style={{ width: 96 }}
-                aria-label={t("encodingLabel")}
+                size="small"
+                value={s.encoding}
+                style={{ width: 92 }}
+                aria-label={tCommon("fileEncoding")}
                 onChange={(enc) => changeEncoding(side, enc)}
-                options={ENCODINGS.map((enc) => ({ value: enc, label: enc }))} />
+                options={ENCODINGS.map((enc) => ({ value: enc, label: enc }))}
+              />
             )}
             <Upload accept={ACCEPT} beforeUpload={(f) => loadFile(side, f)} showUploadList={false} maxCount={1}>
-              <Button size="small" type="text">{t("fill")}</Button>
+              <Button size="small" type="text" icon={<UploadOutlined aria-hidden />}>{t("fill")}</Button>
             </Upload>
+            <Tooltip title={copyLabel}>
+              <Button
+                size="small"
+                type="text"
+                icon={<CopyOutlined aria-hidden />}
+                aria-label={copyLabel}
+                disabled={!s.text}
+                onClick={() => copyToClipboard(s.text, sideLabel)}
+              />
+            </Tooltip>
+            <Tooltip title={t("clearSide")}>
+              <Button
+                size="small"
+                type="text"
+                icon={<CloseOutlined aria-hidden />}
+                aria-label={`${t("clearSide")} ${sideLabel}`}
+                disabled={!s.text && !s.bytes}
+                onClick={() => clearSide(side)}
+              />
+            </Tooltip>
           </span>
         </div>
         <CodeInput
-          value={s.text} onChange={(text) => editText(side, text)}
-          onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
-          onDrop={(e) => { const f = e.dataTransfer.files?.[0]; if (f) { e.preventDefault(); loadFile(side, f); } }}
-          placeholder={t("pasteHere")} minRows={10} maxRows={16} />
+          value={s.text}
+          onChange={(text) => editText(side, text)}
+          ariaLabel={sideLabel}
+          placeholder={tCommon("pasteUploadContent")}
+          minRows={8}
+          maxRows={14}
+        />
       </div>
     );
   };
@@ -258,16 +376,18 @@ const TextDiff = () => {
       {compare && (
         <span className={styles.metric}>
           <span className={styles.metricLabel}>{t("similarityLabel")}</span>
-          <span className={styles.metricBig} style={{ color: compare.similarity === 100 ? "var(--td-add)" : "var(--td-text)" }}>{compare.similarity}%</span>
+          <span className={styles.metricBig} style={{ color: compare.similarity === 100 ? "var(--td-add)" : "var(--td-text)" }}>
+            {compare.similarity}%
+          </span>
         </span>
       )}
       <Tooltip title={t("stats", { count: result.stats.mods + result.stats.adds + result.stats.dels, mods: result.stats.mods, adds: result.stats.adds, dels: result.stats.dels })}>
         {/* dir=ltr: `+`/`~` here are prefixes, but a neutral at the start of an RTL
             run resolves to the paragraph direction — /ar rendered them as `0+`. */}
         <span dir="ltr" className={styles.counts}>
-          <span className={styles.cMod}>~{result.stats.mods}</span>
-          <span className={styles.cAdd}>+{result.stats.adds}</span>
-          <span className={styles.cDel}>−{result.stats.dels}</span>
+          <span className={`${styles.countPill} ${styles.cMod}`}>~{result.stats.mods}</span>
+          <span className={`${styles.countPill} ${styles.cAdd}`}>+{result.stats.adds}</span>
+          <span className={`${styles.countPill} ${styles.cDel}`}>−{result.stats.dels}</span>
         </span>
       </Tooltip>
       {compare && <span className={styles.totals}>{t("linesAB", { a: compare.aLines, b: compare.bLines })}</span>}
@@ -278,46 +398,162 @@ const TextDiff = () => {
       )}
     </div>
   );
-  const diffPane = result && (
-    <DiffPane ref={paneRef} result={result} diffOnly={diffOnly} context={context} view={view} activeHunk={activeHunk} onSelectHunk={gotoHunk} onPickHunk={selectHunk} maximized={maximized} />
-  );
-  // 内联工具栏与全屏覆盖层的头部各画一遍同样的控件 —— 定义一次,两处引用。
-  const viewControls = (
-    <>
-      <Segmented<"split" | "unified">
-        value={view}
-        onChange={setView}
-        options={[
-          { value: "split", label: t("viewSplit") },
-          { value: "unified", label: t("viewUnified") },
-        ]}
-      />
-      <Checkbox checked={diffOnly} onChange={(e) => setDiffOnly(e.target.checked)}>{t("diffOnly")}</Checkbox>
-    </>
-  );
+
   const navControls = result && (
-    <Space.Compact>
-      <Button icon={<UpOutlined />} title={t("prev")} aria-label={t("prev")} onClick={() => gotoHunk(hunkIdx - 1)} disabled={!result.hunks.length} />
+    <Space.Compact size="small">
+      <Button icon={<UpOutlined aria-hidden />} title={t("prev")} aria-label={t("prev")} onClick={() => gotoHunk(hunkIdx - 1)} disabled={!result.hunks.length} />
       <Button style={{ pointerEvents: "none", fontFamily: "var(--td-mono)" }}>
         {result.hunks.length ? t("blockNav", { i: hunkIdx + 1, n: result.hunks.length }) : "0 / 0"}
       </Button>
-      <Button icon={<DownOutlined />} title={t("next")} aria-label={t("next")} onClick={() => gotoHunk(hunkIdx + 1)} disabled={!result.hunks.length} />
+      <Button icon={<DownOutlined aria-hidden />} title={t("next")} aria-label={t("next")} onClick={() => gotoHunk(hunkIdx + 1)} disabled={!result.hunks.length} />
     </Space.Compact>
+  );
+
+  const optionBar = result && (
+    <div className={styles.studioOptions}>
+      <div className={styles.optionGroup}>
+        <Select<FormatKind | "auto">
+          size="small"
+          value={formatOverride}
+          onChange={setFormatOverride}
+          style={{ minWidth: 132 }}
+          aria-label={t("formatLabel")}
+          options={[
+            { value: "auto", label: `${t("detectedAs")}: ${t(("format" + format[0].toUpperCase() + format.slice(1)) as never)}` },
+            ...FORMATS.map((fmt) => ({ value: fmt, label: t(("format" + fmt[0].toUpperCase() + fmt.slice(1)) as never) })),
+          ]}
+        />
+
+        <span className={styles.optionCluster}>
+          <button
+            type="button"
+            className={`${styles.optionPill}${diffOnly ? ` ${styles.optionPillActive}` : ""}`}
+            aria-pressed={diffOnly}
+            onClick={() => setDiffOnly((v) => !v)}>
+            {t("diffOnly")}
+          </button>
+          <Tooltip title={t("contextTooltip")}>
+            <Select<number>
+              size="small"
+              value={context}
+              disabled={!diffOnly}
+              onChange={setContext}
+              style={{ width: 112 }}
+              aria-label={t("contextLinesLabel")}
+              options={[0, 1, 3, 5, 10].map((n) => ({ value: n, label: n === 0 ? t("contextNone") : t("contextLines", { n }) }))}
+            />
+          </Tooltip>
+        </span>
+
+        <button
+          type="button"
+          className={`${styles.optionPill}${charLevel ? ` ${styles.optionPillActive}` : ""}`}
+          aria-pressed={charLevel}
+          onClick={() => setCharLevel((v) => !v)}>
+          {t("charLevel")}
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.optionPill}${ignoreWhitespace ? ` ${styles.optionPillActive}` : ""}`}
+          aria-pressed={ignoreWhitespace}
+          onClick={() => setIgnoreWhitespace((v) => !v)}>
+          {t("ignoreWhitespace")}
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.optionPill}${ignoreCase ? ` ${styles.optionPillActive}` : ""}`}
+          aria-pressed={ignoreCase}
+          onClick={() => setIgnoreCase((v) => !v)}>
+          {t("ignoreCase")}
+        </button>
+      </div>
+
+      {!maximized && (
+        <Button size="small" type="text" danger icon={<ClearOutlined aria-hidden />} onClick={clearAll}>
+          {t("clearBoth")}
+        </Button>
+      )}
+    </div>
   );
 
   return (
     <div className={styles.surface}>
       {/* Background goes inert while maximized so Tab/AT can't reach the controls
           hidden behind the fixed overlay. */}
-      <div inert={maximized || undefined}>
-      <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
-        {/* Inputs first — you type/drop on top, results flow below.
-            LTR-pinned together with the diff below: A/B's left-to-right order is
-            the one pairing the result rows have to agree with. */}
-        <div dir="ltr" style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12 }}>
-          {renderSide("a")}
-          {renderSide("b")}
-        </div>
+      <div className={styles.workspace} inert={maximized || undefined}>
+        {/* Tier 1: Inputs — collapsible summary bar once a diff is present, or
+            full side-by-side editors with center swap button. */}
+        {showCollapsedBar ? (
+          <div className={styles.collapsedBar}>
+            <div dir="ltr" className={styles.collapsedSides}>
+              <span className={styles.collapsedSide}>
+                <i className={`${styles.dotA}`} aria-hidden />
+                <span className={styles.collapsedTag}>{t("sideA")}</span>
+                <span className={styles.collapsedName} title={a.filename ?? t("manualInput")}>{a.filename ?? t("manualInput")}</span>
+                <span className={styles.collapsedLines}>{tCommon("lineCount", { count: countLines(a.text) })}</span>
+              </span>
+              <Tooltip title={t("swap")}>
+                <Button size="small" type="text" icon={<SwapOutlined aria-hidden />} aria-label={t("swap")} onClick={swap} />
+              </Tooltip>
+              <span className={styles.collapsedSide}>
+                <i className={`${styles.dotB}`} aria-hidden />
+                <span className={styles.collapsedTag}>{t("sideB")}</span>
+                <span className={styles.collapsedName} title={b.filename ?? t("manualInput")}>{b.filename ?? t("manualInput")}</span>
+                <span className={styles.collapsedLines}>{tCommon("lineCount", { count: countLines(b.text) })}</span>
+              </span>
+            </div>
+            <div className={styles.collapsedActions}>
+              <Button size="small" icon={<EditOutlined aria-hidden />} onClick={() => setInputsCollapsed(false)}>
+                {t("expandInputs")}
+              </Button>
+              <Button size="small" type="text" danger icon={<ClearOutlined aria-hidden />} onClick={clearAll}>
+                {t("clearBoth")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          /* LTR-pinned together with the diff below: A/B's left-to-right order is
+             the one pairing the result rows have to agree with. */
+          <div dir="ltr" className={styles.inputGrid}>
+            {renderSide("a")}
+            <div className={styles.swapCol}>
+              <Tooltip title={t("swap")}>
+                <Button
+                  size="small"
+                  className={styles.swapBtn}
+                  icon={<SwapOutlined aria-hidden />}
+                  aria-label={t("swap")}
+                  disabled={!hasAnyContent}
+                  onClick={swap}
+                />
+              </Tooltip>
+            </div>
+            {renderSide("b")}
+          </div>
+        )}
+
+        {!result && !aborted && (
+          <div className={styles.emptyBar}>
+            {!hasAnyContent ? (
+              <>
+                <span className={styles.emptyHint}>{t("emptyHint")}</span>
+                <Button size="small" icon={<FileTextOutlined aria-hidden />} onClick={loadSample}>
+                  {tCommon("loadExample")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className={styles.emptyHint}>{t("waitingOtherSide")}</span>
+                <Space size="small">
+                  <Button size="small" icon={<SwapOutlined aria-hidden />} onClick={swap}>{t("swap")}</Button>
+                  <Button size="small" type="text" danger icon={<ClearOutlined aria-hidden />} onClick={clearAll}>{t("clearBoth")}</Button>
+                </Space>
+              </>
+            )}
+          </div>
+        )}
 
         {aborted && (
           <Alert
@@ -332,64 +568,6 @@ const TextDiff = () => {
             }
           />
         )}
-
-        {result && <FirstDiffBanner first={result.first} onJump={() => gotoHunk(0)} />}
-
-        {result && (
-          <div className={styles.toolbar}>
-            {/* View — how the diff is shown */}
-            <span className={styles.cluster}>
-              {viewControls}
-              <Tooltip title={t("contextTooltip")}>
-                <Select<number>
-                  size="small" value={context} disabled={!diffOnly} onChange={setContext} style={{ width: 120 }}
-                  aria-label={t("contextLinesLabel")}
-                  options={[0, 1, 3, 5, 10].map((n) => ({ value: n, label: n === 0 ? t("contextNone") : t("contextLines", { n }) }))} />
-              </Tooltip>
-            </span>
-
-            <Divider orientation="vertical" />
-
-            {/* Compare — what gets compared */}
-            <span className={styles.cluster}>
-              <Select<FormatKind | "auto">
-                size="small" value={formatOverride} onChange={setFormatOverride} style={{ width: 130 }}
-                aria-label={t("formatLabel")}
-                options={[{ value: "auto", label: `${t("detectedAs")}: ${t(("format" + format[0].toUpperCase() + format.slice(1)) as never)}` },
-                  ...FORMATS.map((fmt) => ({ value: fmt, label: t(("format" + fmt[0].toUpperCase() + fmt.slice(1)) as never) }))]} />
-              <Checkbox checked={charLevel} onChange={(e) => setCharLevel(e.target.checked)}>{t("charLevel")}</Checkbox>
-              <Checkbox checked={ignoreWhitespace} onChange={(e) => setIgnoreWhitespace(e.target.checked)}>{t("ignoreWhitespace")}</Checkbox>
-              <Checkbox checked={ignoreCase} onChange={(e) => setIgnoreCase(e.target.checked)}>{t("ignoreCase")}</Checkbox>
-            </span>
-
-            <Divider orientation="vertical" />
-
-            {/* Navigate */}
-            {navControls}
-
-            <Divider orientation="vertical" />
-
-            {/* Actions */}
-            {/* aria-hidden on every icon here: antd's Icon ships role="img" +
-                aria-label=<glyph name>, and these buttons carry their text but no
-                aria-label — so the accessible name was computed from contents and
-                came out "fullscreen تكبير" / "copy نسخ A" in every locale. */}
-            <span className={styles.cluster}>
-              <Button icon={<FullscreenOutlined aria-hidden />} onClick={() => setMaximized(true)}>{t("maximize")}</Button>
-              <Button icon={<SwapOutlined aria-hidden />} onClick={swap}>{t("swap")}</Button>
-              <Space.Compact>
-                <Button icon={<CopyOutlined aria-hidden />} onClick={() => copyToClipboard(a.text, t("sideA"))}>{t("copyA")}</Button>
-                <Button icon={<CopyOutlined aria-hidden />} onClick={() => copyToClipboard(b.text, t("sideB"))}>{t("copyB")}</Button>
-                <Tooltip title={t("exportDiffTooltip")}>
-                  <Button icon={<DownloadOutlined aria-hidden />} onClick={exportPatch}>{t("exportDiff")}</Button>
-                </Tooltip>
-              </Space.Compact>
-              <Button icon={<ClearOutlined aria-hidden />} danger onClick={clearAll}>{t("clear")}</Button>
-            </span>
-          </div>
-        )}
-
-      </Space>
       </div>
 
       {/* Result zone — a STABLE sibling rendered in the SAME position whether inline
@@ -401,19 +579,59 @@ const TextDiff = () => {
           ref={overlayRef}
           className={maximized ? styles.overlay : styles.resultZone}
           {...(maximized ? { tabIndex: -1, role: "dialog", "aria-modal": true, "aria-label": t("maximize") } : {})}>
-          {maximized ? (
-            <div className={styles.overlayHead}>
+          <div className={maximized ? `${styles.studio} ${styles.studioMax}` : styles.studio}>
+            <div className={styles.studioHead}>
               {readout}
-              <span className={styles.overlayControls}>
-                {viewControls}
+              <div className={styles.studioActions}>
+                <Segmented<"split" | "unified">
+                  size="small"
+                  value={view}
+                  onChange={setView}
+                  options={[
+                    { value: "split", label: t("viewSplit") },
+                    { value: "unified", label: t("viewUnified") },
+                  ]}
+                />
                 {navControls}
-                <Button icon={<FullscreenExitOutlined aria-hidden />} onClick={() => setMaximized(false)}>{t("exitMaximize")}</Button>
-              </span>
+                <Tooltip title={t("exportDiffTooltip")}>
+                  <Button size="small" icon={<DownloadOutlined aria-hidden />} onClick={exportPatch}>
+                    {t("exportDiff")}
+                  </Button>
+                </Tooltip>
+                {!maximized && !showCollapsedBar && (
+                  <Button size="small" icon={<UpOutlined aria-hidden />} onClick={() => setInputsCollapsed(true)}>
+                    {t("collapseInputs")}
+                  </Button>
+                )}
+                <Button
+                  size="small"
+                  icon={maximized ? <FullscreenExitOutlined aria-hidden /> : <FullscreenOutlined aria-hidden />}
+                  onClick={() => setMaximized((m) => !m)}>
+                  {maximized ? t("exitMaximize") : t("maximize")}
+                </Button>
+              </div>
             </div>
-          ) : (
-            readout
-          )}
-          {diffPane}
+
+            {optionBar}
+
+            <FirstDiffBanner first={result.first} onJump={() => gotoHunk(0)} embedded />
+
+            <DiffPane
+              ref={paneRef}
+              result={result}
+              diffOnly={diffOnly}
+              context={context}
+              view={view}
+              activeHunk={activeHunk}
+              activeHunkIndex={activeHunkIndex}
+              aLabel={a.filename ?? t("manualInput")}
+              bLabel={b.filename ?? t("manualInput")}
+              onSelectHunk={gotoHunk}
+              onPickHunk={selectHunk}
+              maximized={maximized}
+              embedded
+            />
+          </div>
         </div>
       )}
     </div>

@@ -12,16 +12,30 @@
     "fileReadFailed": "Falha ao ler o arquivo",
     "unrecognizedLangCodes": "Códigos de idioma não reconhecidos: {codes}",
     "ignoredLangCodes": "Códigos de idioma não reconhecidos ignorados: {codes}",
+    "ignoredSourceLangCodes": "Códigos de idioma de destino idênticos ao idioma de origem ignorados: {codes}",
     "partialExportFailed": "Falha ao exportar alguns idiomas: {items}",
     "userGuide": "Guia do Usuário",
-    "apiKeyPrivacy": "Salva apenas neste navegador; nunca sincronizada com um servidor.",
+    "apiKeyPrivacy": "A chave é salva neste navegador e enviada ao serviço escolhido. Se houver um proxy integrado ou personalizado, ele também recebe a chave e o texto.",
     "dragAndDropText": "Clique ou arraste um arquivo aqui para enviar",
+    "dropFilesHere": "Solte os arquivos aqui",
+    "uploadFile": "Enviar",
     "supportedFormats": "Formatos suportados:",
+    "unsupportedFileFormat": "Formato de arquivo não suportado: {files} (suportados: {formats})",
     "configuration": "Configuração",
     "operation": "Operação",
     "optional": "Opcional",
     "pleaseWait": "Por favor, aguarde...",
-    "pasteUploadContent": "Ou digite/cole o texto aqui",
+    "batchProcessing": "Processando {current}/{total}: {fileName}",
+    "batchResult": "Processamento em lote concluído. Foram gerados {exported} de {total} arquivos.",
+    "browserDownloadRequested": "Enviado ao navegador para download: {fileName}",
+    "emptyResult": "Processamento concluído. O resultado está vazio.",
+    "loadExample": "Carregar Exemplo",
+    "fileEncoding": "Codificação do arquivo",
+    "resetDefaults": "Restaurar Padrões",
+    "selectPreset": "Selecionar predefinição",
+    "lineCount": "{count} linhas",
+    "apiKey": "Chave de API",
+    "pasteUploadContent": "Digite ou cole texto, ou arraste e solte arquivos aqui",
     "example": "Exemplo",
     "sourceLanguage": "Idioma de Origem",
     "targetLanguage": "Idioma de Destino",
@@ -77,7 +91,7 @@
     "sameLanguageTarget": "Idiomas de origem e destino iguais; destino ajustado automaticamente para",
     "sameLanguageSource": "Idiomas de origem e destino iguais; origem ajustada automaticamente para",
     "enterApiKey": "Insira a chave API ou mude para API Gratuita.",
-    "enterApiUrl": "Por favor, configure a URL da API em \"Mais configurações do provedor\".",
+    "enterApiUrl": "Por favor, configure a URL da API em \"Configurações do serviço de tradução\".",
     "serviceUnavailable": "{service} está temporariamente inacessível — verifique a rede e o endereço do serviço, tente novamente mais tarde ou mude para outro serviço de tradução.",
     "serviceUnavailableSwitched": "{service} está temporariamente inacessível — mudamos automaticamente para {fallback}. Verifique o serviço original e, se estiver tudo certo, selecione-o novamente em Configurações.",
     "noFileUploaded": "Por favor, envie um arquivo primeiro.",
@@ -85,13 +99,15 @@
     "noSourceText": "Por favor, insira ou cole o texto.",
     "textExtracted": "Texto extraído, ",
     "sourceArea": "Área de Entrada",
-    "resultArea": "Área de Resultado",
     "translationMode": "Modo de Tradução",
     "textProcessed": "Processamento Concluído",
     "updateCount": "Entradas atualizadas",
     "startProcess": "Iniciar",
     "result": "Resultado",
     "exportSettingTooltip": "Exportar configuração para arquivo",
+    "exportSettingsShare": "Exportar configurações para compartilhar",
+    "exportSettingsBackup": "Backup com credenciais",
+    "exportSettingsBackupWarning": "Este arquivo contém chaves de API e configurações de conexão em texto simples. Mantenha-o privado.",
     "importSettingTooltip": "Importar configuração de arquivo",
     "exportSettingSuccess": "Configurações exportadas",
     "exportSettingError": "Falha ao exportar, tente novamente",
@@ -102,6 +118,13 @@
     "removeCharsAfterTranslationTooltip": "Remover automaticamente caracteres especificados após a tradução (separar com espaços)",
     "search": "Pesquisar",
     "noMatches": "Nenhuma ferramenta correspondente",
+    "selectAllSupported": "Selecionar todos os idiomas compatíveis ({count})",
+    "zipMultiLanguage": "Baixar em um ZIP",
+    "zipMultiLanguageTooltip": "No modo multilíngue, empacota todas as traduções deste arquivo em um ZIP. Evita que o navegador bloqueie uma sequência de downloads separados; um ZIP por arquivo de origem.",
+    "zipExported": "ZIP exportado: {fileName} ({count} arquivos)",
+    "zipExportedToFolder": "Salvo em {dir}: {fileName} (ZIP, {count} arquivos)",
+    "zipTooLarge": "O resultado estimado é de cerca de {size} MB, acima do limite de {limit} MB para empacotar — baixando os arquivos individualmente. Seu navegador pode bloquear downloads múltiplos; permita-os para esta página ou defina uma pasta de exportação.",
+    "zipExportFailed": "A exportação ZIP falhou, e o salvamento individual dos arquivos também falhou: {error}",
     "clearAll": "Limpar tudo",
     "cancel": "Cancelar",
     "apply": "Aplicar",
@@ -115,7 +138,7 @@
     "requestTimeoutSec": "Tempo limite",
     "requestTimeoutSecTooltip": "Espera máxima por solicitação (segundos). O raciocínio do LLM leva mais tempo; recomenda-se 180 s ou mais.",
     "customExportFilename": "Padrão de nome de arquivo",
-    "customExportFilenameTooltip": "'{'name'}' = nome original, '{'lang'}' = idioma, '{'ext'}' = extensão, '{'date'}' = data, '{'time'}' = hora; no modo multilíngue, '{'lang'}' é adicionado automaticamente para evitar conflitos de nome",
+    "customExportFilenameTooltip": "'{'name'}' = nome original, '{'lang'}' = código do idioma, '{'langName'}' = nome do idioma (espaços e parênteses viram sublinhados), '{'ext'}' = extensão, '{'date'}' = data, '{'time'}' = hora; no modo multilíngue, '{'lang'}' é adicionado automaticamente para evitar conflitos de nome. Nomes de idioma não são códigos ISO, então servidores de mídia podem não detectar o idioma — use '{'lang'}' quando isso importar.",
     "partialFailureTitle": "{count} linha(s) falharam",
     "partialFailureDesc": "Essas linhas mantiveram o texto original, então a estrutura do arquivo está intacta. Tentar novamente reenvia só elas; o resto vem do cache.",
     "partialFailureWhy": "Comum em serviços gratuitos e auto-hospedados — normalmente não é a sua configuração.",
@@ -135,7 +158,7 @@
     "apiStatusFailed": "Falha na conexão",
     "apiStatusTimeout": "Tempo de conexão esgotado",
     "testConnection": "Testar conexão",
-    "moreProviderSettings": "Mais configurações do provedor",
+    "translationServiceSettings": "Configurações do serviço de tradução",
     "format": "Formatar",
     "formatTooltip": "Formatar: remover linhas vazias e espaços no início/fim",
     "resultToSource": "Resultado ➔ Original",
@@ -178,14 +201,12 @@
     "errorHint429": "Limite de requisições excedido, tente novamente mais tarde",
     "errorHint456": "Cota de tradução esgotada neste período",
     "errorHint5xx": "Erro do servidor, tente novamente mais tarde",
-    "errorHintRelay": "Erro de rede (possivelmente CORS) — ative o \"Relay da API\" em \"Mais configurações do provedor\"",
-    "errorHintRelay403": "A API retornou 403 Forbidden — ative o \"Relay da API\" em \"Mais configurações do provedor\"",
+    "errorHintRelay": "Erro de rede (possivelmente CORS) — ative o \"Relay da API\" em \"Configurações do serviço de tradução\"",
+    "errorHintRelay403": "A API retornou 403 Forbidden — ative o \"Relay da API\" em \"Configurações do serviço de tradução\"",
     "errorHintCors": "Não foi possível acessar este endereço — verifique o endereço e se o serviço permite requisições de origem cruzada (CORS). Gateways auto-hospedados e modelos locais precisam habilitar isso, ou use o seu próprio Relay da API",
     "errorHintGeminiKey": "Não foi possível conectar ao Gemini: verifique primeiro sua rede (algumas redes não alcançam diretamente os serviços do Google). Se a rede estiver bem, desde 19/06/2026 o Google rejeita chaves de API sem restrições — gere novamente sua chave no AI Studio (restrita por padrão) ou adicione uma restrição de Gemini API à chave antiga no Console do Google Cloud",
     "rateLimitCooldown": "Limite de requisições atingido — pausando brevemente, repetiremos automaticamente",
     "faqHeading": "Perguntas frequentes",
-    "homeIndexEyebrow": "Índice",
-    "homeCategoryEyebrow": "{n} categorias",
     "openNavigation": "Abrir navegação",
     "goHome": "Ir para a página inicial",
     "primaryNav": "Navegação principal",
@@ -197,16 +218,33 @@
     "selectLanguage": "Selecionar idioma",
     "noMatchFound": "Nenhum resultado",
     "backToTop": "Voltar ao topo",
-    "exportOptions": "Opções de exportação"
+    "exportOptions": "Opções de exportação",
+    "searchToolsPlaceholder": "Pesquisar ferramentas ou formatos (SRT, Markdown, JSON)...",
+    "quickJump": "Acesso rápido",
+    "recentTools": "Usadas recentemente",
+    "pinnedTools": "Fixadas",
+    "pinTool": "Fixar ferramenta",
+    "unpinTool": "Desafixar ferramenta",
+    "featuredTranslation": "Tradução com IA",
+    "trustOpenSource": "Gratuito e código aberto",
+    "trustLocalFirst": "Processamento local no navegador",
+    "trustMultiEngine": "30+ mecanismos de IA",
+    "footerTagline": "Gratuito e código aberto · Processamento local no seu navegador",
+    "commandPaletteHint": "↑↓ Navegar · Enter Abrir · Esc Fechar",
+    "progressProbing": "Verificando conexão…",
+    "progressRateLimited": "Limite atingido, pausando…",
+    "resumeTranslation": "Retomar tradução",
+    "retranslate": "Traduzir novamente",
+    "batchFilesExported": "{count} arquivos exportados"
   },
   "tools": {
     "subtitleTranslator": {
       "title": "Tradutor Legendas",
-      "description": "Tradução em lote SRT, ASS, VTT, SBV, LRC. 120+ idiomas."
+      "description": "Tradução em lote SRT, ASS, SSA, VTT, SBV, LRC. 130+ idiomas."
     },
     "jsonTranslate": {
       "title": "Tradutor JSON i18n",
-      "description": "Tradução em lote de arquivos de idioma i18n, com correspondência JSONPath e mapeamento de chaves"
+      "description": "Tradução em lote de arquivos de idioma i18n, com correspondência JSONPath e mapeamento de campos"
     },
     "mdTranslator": {
       "title": "Tradutor Markdown",
@@ -230,7 +268,7 @@
     },
     "dataBatch": {
       "title": "Processador de dados em lote",
-      "description": "Processamento em lote de dados Excel — deduplicação, extração de colunas, fusão, regras encadeadas"
+      "description": "Cole os dados de uma tabela para remover duplicatas com base nas duas primeiras colunas e extrair a terceira. Se a segunda coluna contiver Approved, a terceira também entra na comparação para remover duplicatas."
     },
     "textJoiner": {
       "title": "Unificador de Texto",
@@ -249,7 +287,7 @@
       "description": "Mapeamento e migração de valores com JSONPath"
     },
     "jsonValueSwapper": {
-      "title": "Trocador Valor JSON",
+      "title": "Trocador de Valores de Campos JSON",
       "description": "Trocar valores de dois campos em um clique"
     },
     "jsonNodeInserter": {
@@ -266,7 +304,7 @@
     },
     "dataParserFlare": {
       "title": "Conversor Flare",
-      "description": "Conversão favoritos navegador e formato Flare"
+      "description": "Favoritos HTML para Flare YAML (achatado)"
     },
     "dataParserImgPrompt": {
       "title": "Gerador Dados IMGPrompt",
@@ -288,7 +326,7 @@
         },
         {
           "q": "Como ignorar diferenças de espaços em branco ou maiúsculas/minúsculas?",
-          "a": "Marque 'Ignorar Espaços em Branco Iniciais/Finais' para pular diferenças de espaços no início/fim, e 'Ignorar Maiúsculas/Minúsculas' para ignorar diferenças de maiúsculas e minúsculas. Ambos podem ser habilitados simultaneamente — útil para comparar código formatado ou arquivos de configuração."
+          "a": "Marque 'Ignorar espaços ao redor' para pular diferenças de espaços no início/fim, e 'Ignorar maiúsculas' para ignorar diferenças de maiúsculas e minúsculas. Ambos podem ser habilitados simultaneamente — útil para comparar código formatado ou arquivos de configuração."
         },
         {
           "q": "Posso exportar o resultado da comparação?",
@@ -316,7 +354,7 @@
     },
     "braceExpander": {
       "title": "Expansor de chaves",
-      "description": "Expande um modelo em uma lista completa, sintaxe do bash"
+      "description": "Expande um modelo em uma lista completa, compatível com a expansão de chaves do Bash"
     }
   },
   "navigation": {
@@ -338,7 +376,7 @@
     "title": "ToolsByAI - Ferramentas de IA e Dados para Desenvolvedores",
     "description": "ToolsByAI: 20 ferramentas open source grátis para tradução de legendas, Markdown, JSON i18n e processamento em lote. 30+ motores IA.",
     "homeTitle": "Suíte ToolsByAI",
-    "homeDescription": "20 ferramentas para tradução, texto, JSON e conversão de dados. Impulsione a eficiência de desenvolvedores e criadores.",
+    "homeDescription": "Processe textos e arquivos em lote e poupe o tempo de editar linha por linha e repetir o mesmo copiar e colar.",
     "ogTitle": "ToolsByAI - Ferramentas de IA e Dados para Desenvolvedores",
     "ogDescription": "ToolsByAI: 20 ferramentas open source grátis para tradução de legendas, Markdown, JSON i18n e processamento em lote. 30+ motores IA."
   },
@@ -367,18 +405,16 @@
   },
   "NotFound": {
     "title": "Página não encontrada",
-    "description": "A página que você visitou não existe ou foi movida.",
-    "goHome": "Voltar à página inicial"
+    "description": "A página que você visitou não existe ou foi movida."
   },
   "TextDiff": {
-    "clientDescription": "Compare dois textos ou arquivos no seu navegador: destaque lado a lado de cada diferença, com um indicador para a linha e a coluna exatas onde divergem pela primeira vez. Funciona com texto simples, CSV/TSV e INI, com detecção automática de codificação UTF-8 / GBK / Big5 / UTF-16LE.",
+    "clientDescription": "Compare dois textos ou arquivos lado a lado, destaque as diferenças e localize a primeira. Aceita texto simples, CSV, TSV, INI e JSON como texto.",
     "sideA": "A",
     "sideB": "B",
-    "pasteHere": "Cole ou digite texto aqui, ou solte um arquivo",
     "detectedAs": "Detectado como",
     "manualInput": "Entrada manual",
     "fill": "Carregar arquivo",
-    "clear": "Limpar",
+    "clearBoth": "Limpar os dois lados",
     "swap": "Trocar A/B",
     "maximize": "Ampliar",
     "exitMaximize": "Sair da ampliação",
@@ -420,8 +456,13 @@
     "exportDiffTooltip": "Exportar como diff unificado (.patch) — compatível com git apply / ferramentas de revisão",
     "exportDone": "Arquivo diff exportado",
     "similarityLabel": "Similaridade",
-    "encodingLabel": "Codificação do arquivo",
     "contextLinesLabel": "Linhas de contexto",
-    "formatLabel": "Formato de comparação"
+    "formatLabel": "Formato de comparação",
+    "emptyHint": "Cole texto ou solte arquivos em ambos os lados para comparar em tempo real",
+    "waitingOtherSide": "Adicione texto ou solte um arquivo do outro lado para iniciar a comparação",
+    "collapseInputs": "Ocultar entradas",
+    "expandInputs": "Editar entradas",
+    "clearSide": "Limpar",
+    "dropFileHere": "Solte o arquivo para carregar"
   }
 }

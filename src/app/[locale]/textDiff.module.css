@@ -1,153 +1,165 @@
-/* Single virtualized scroll container holding full-width rows. Each row is a
-   grid of [left cell | hairline split | right cell]; both panes therefore scroll
-   in lockstep for free. Colors come from --td-* vars set in TextDiff.tsx. */
-/* Theme vars are driven by the html.light / html.dark class (set by next-themes
-   BEFORE first paint) — NOT antd's JS tokens. antd tokens render dark-by-default
-   during SSR + the first client render (ThemesProvider's `mounted ? … : true`
-   gate), which flashed the panes/input black on every refresh in light mode
-   while globals.css had already pre-painted the page light. Driving the vars
-   from the DOM theme class is hydration-proof. Values mirror ThemesProvider's
-   antd tokens (the single source of truth); dark is the default face to match
-   defaultTheme="dark", and --td-accent reuses globals.css's per-class --accent. */
+/* Craft Studio workbench for text-diff.
+   Surface/text/border/accent/radius/shadow vars come directly from globals.css
+   so light/dark/system themes stay hydration-proof without duplicating palettes;
+   only diff semantic colors (--td-del / --td-add and their tints) are scoped here
+   and mirror antdTheme.ts state colors. */
 .surface {
   --td-mono: var(--font-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --td-bg-container: #191815;
-  --td-border: rgba(240, 237, 228, 0.28);
-  --td-border-2: rgba(240, 237, 228, 0.10);
-  --td-text: rgba(240, 237, 228, 0.85);
-  --td-text-3: rgba(240, 237, 228, 0.6);
+  --td-bg-container: var(--bg-surface);
+  --td-bg-subtle: var(--bg-subtle);
+  --td-border: var(--border-default);
+  --td-border-2: var(--border-subtle);
+  --td-text: var(--text-primary);
+  --td-text-2: var(--text-secondary);
+  --td-text-3: var(--text-tertiary);
   --td-accent: var(--accent);
-  --td-accent-bg: rgba(122, 140, 255, 0.10);
-  --td-del: #dc6b5c;
-  --td-add: #44a978;
-  /* Row/chip tints are an EQUAL-weight wash of each accent over the container
-     bg, so deletions and additions read at the same visual weight in both
-     themes — antd's colorErrorBg/colorSuccessBg are seeded from differently-
-     weighted hues and come out lopsided (near-white pink vs muddy grey-green). */
+  --td-accent-bg: var(--accent-soft);
+  --td-del: #dc2626;
+  --td-add: #15803d;
+  --td-del-wash: color-mix(in srgb, var(--td-del) 10%, var(--td-bg-container));
+  --td-add-wash: color-mix(in srgb, var(--td-add) 10%, var(--td-bg-container));
+  --td-del-gutter: color-mix(in srgb, var(--td-del) 16%, var(--td-bg-container));
+  --td-add-gutter: color-mix(in srgb, var(--td-add) 16%, var(--td-bg-container));
+}
+@media (prefers-color-scheme: dark) {
+  :global(html:not(.light)) .surface {
+    --td-del: #dc6c64;
+    --td-add: #42c070;
+    --td-del-wash: color-mix(in srgb, var(--td-del) 13%, var(--td-bg-container));
+    --td-add-wash: color-mix(in srgb, var(--td-add) 13%, var(--td-bg-container));
+    --td-del-gutter: color-mix(in srgb, var(--td-del) 20%, var(--td-bg-container));
+    --td-add-gutter: color-mix(in srgb, var(--td-add) 20%, var(--td-bg-container));
+  }
+}
+:global(html.dark) .surface {
+  --td-del: #dc6c64;
+  --td-add: #42c070;
   --td-del-wash: color-mix(in srgb, var(--td-del) 13%, var(--td-bg-container));
   --td-add-wash: color-mix(in srgb, var(--td-add) 13%, var(--td-bg-container));
-}
-:global(html.light) .surface {
-  --td-bg-container: #fcfbf7;
-  --td-border: rgba(20, 19, 16, 0.30);
-  --td-border-2: rgba(20, 19, 16, 0.12);
-  --td-text: rgba(20, 19, 16, 0.88);
-  --td-text-3: rgba(20, 19, 16, 0.62);
-  --td-accent-bg: rgba(29, 53, 245, 0.06);
-  --td-del: #d02b1f;
-  --td-add: #197a4f;
+  --td-del-gutter: color-mix(in srgb, var(--td-del) 20%, var(--td-bg-container));
+  --td-add-gutter: color-mix(in srgb, var(--td-add) 20%, var(--td-bg-container));
 }
 
-.diff { border: 1px solid var(--td-border); font-family: var(--td-mono); font-size: 14px; }
-.scroll { max-height: 72vh; overflow: auto; }
-/* virtualizer sizing wrapper — its height is the total measured content height */
-.sizer { position: relative; width: 100%; }
-/* each virtual item is absolutely positioned and translated to its offset */
-.vrow { position: absolute; top: 0; left: 0; width: 100%; }
-
-.row { display: grid; grid-template-columns: 1fr 1px 1fr; border-bottom: 1px solid var(--td-border-2); }
-
-/* A row inside a change block is clickable to make that block current (same as
-   prev/next + the overview ruler). A left accent bar on hover advertises it
-   without shifting layout. */
-.selectable { cursor: pointer; }
-.selectable:hover { box-shadow: inset 3px 0 0 var(--td-accent); }
-.split { background: var(--td-border); }
-.cell { display: grid; grid-template-columns: 44px 1fr; align-items: stretch; min-width: 0; }
-.ln { text-align: right; padding: 4px 10px 4px 0; color: var(--td-text-3); background: var(--td-bg-container); border-right: 1px solid var(--td-border-2); user-select: none; font-size: 13px; position: relative; }
-/* Content direction, per line. The row geometry is pinned LTR (see DiffPane) so a
-   line number can sit next to the line it numbers — but the TEXT has to follow its
-   own script, or the pin leaks into the content: with an LTR paragraph, a line's
-   trailing neutrals resolve against LTR, so an Arabic line ending in `?` renders
-   that `?` at the reading START (the subtitle-translator#62 class), and a mixed
-   `1,<Arabic>,3` row shows its fields as `1,3,` + word — the field order breaks,
-   not just the punctuation. `plaintext` re-decides direction per line.
-   `text-align: left` is NOT implied by that pin: `start` follows each line's own
-   direction, so plaintext alone throws an RTL line to the far edge of its cell —
-   the whole width of the cell away from its number. Left is the gutter side for
-   both scripts here, and this subtree never mirrors, so the physical value needs
-   no RTL twin. Same pair on .utx (the other view) and on .codeArea (the input). */
-.tx { unicode-bidi: plaintext; text-align: left; padding: 4px 12px 4px 22px; white-space: pre-wrap; word-break: break-all; position: relative; min-width: 0; }
-
-.del { background: var(--td-del-wash); }
-.del .tx::before { content: "\2212"; position: absolute; left: 8px; font-weight: 700; color: var(--td-del); }
-.add { background: var(--td-add-wash); }
-.add .tx::before { content: "+"; position: absolute; left: 8px; font-weight: 700; color: var(--td-add); }
-.modLeft { background: var(--td-del-wash); }
-.modRight { background: var(--td-add-wash); }
-.gap { background: repeating-linear-gradient(45deg, transparent, transparent 5px, var(--td-border-2) 5px, var(--td-border-2) 6px); }
-.gap .ln { background: transparent; color: transparent; }
-
-/* Inline char/word changes — a "marker" treatment tuned for the Swiss/Interlingua
-   surface: a soft translucent wash of the side color for the body of the change,
-   plus a crisp 2px baseline rule in the full-strength color. The rule gives a
-   precise, intentional edge (and a non-color cue for color-blind readers); the
-   wash stays light so glyphs — Latin or CJK — read cleanly without bold or
-   recolored text. The wash is translucent so it also reads over the line tint
-   and the current-hunk highlight. */
-.fragDel { background: color-mix(in srgb, var(--td-del) 24%, transparent); border-bottom: 2px solid var(--td-del); }
-.fragAdd { background: color-mix(in srgb, var(--td-add) 24%, transparent); border-bottom: 2px solid var(--td-add); }
-.fragFirst { background: color-mix(in srgb, var(--td-accent) 28%, transparent); border-bottom: 2px solid var(--td-accent); }
-
-/* currently-navigated hunk (prev/next) — thick accent bar + outline (drawn on
-   top of the cell tints, so it stays visible on mod/add/del rows) so navigation
-   is obvious even when the diff fits the viewport and nothing scrolls */
-.current { box-shadow: inset 4px 0 0 var(--td-accent); outline: 1px solid var(--td-accent); outline-offset: -1px; position: relative; z-index: 1; }
-
-/* first difference — accent inset bar on the left cell + ▶ marker */
-.first { box-shadow: inset 2px 0 0 var(--td-accent); }
-.first .ln::before { content: "\25B6"; position: absolute; left: 4px; top: 5px; color: var(--td-accent); font-size: 9px; }
-
-/* collapsed identical run ("仅看差异") — full-width, clickable to expand */
-.fold { padding: 6px 12px; text-align: center; color: var(--td-text-3); font-size: 11px; letter-spacing: .1em; cursor: pointer; background: var(--td-bg-container); border-bottom: 1px solid var(--td-border-2); }
-.fold:hover { color: var(--td-accent); }
-
-/* ── First-difference banner — the signature "locator readout" ──────────── */
-.banner { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: var(--td-bg-container); border: 1px solid var(--td-border); border-inline-start: 2px solid var(--td-accent); cursor: pointer; transition: background .2s cubic-bezier(.65, 0, .35, 1); }
-.banner:hover { background: var(--td-accent-bg); }
-.banner:focus-visible { outline: 2px solid var(--td-accent); outline-offset: 2px; }
-.bannerOk { border-inline-start-color: var(--td-add); cursor: default; }
-.bannerBody { flex: 1; min-width: 0; }
-.bannerTag { font-family: var(--td-mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--td-text-3); margin-bottom: 4px; }
-.bannerMain { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.bannerMsg { font-weight: 600; }
-.bannerChips { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.chip { font-family: var(--td-mono); font-size: 12.5px; padding: 1px 8px; border: 1px solid currentColor; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chipDel { color: var(--td-del); background: var(--td-del-wash); }
-.chipAdd { color: var(--td-add); background: var(--td-add-wash); }
-.arrow { color: var(--td-text-3); font-family: var(--td-mono); }
-.okIcon { color: var(--td-add); font-size: 15px; }
-.jump { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; font-family: var(--td-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--td-text-3); white-space: nowrap; transition: color .2s; }
-.banner:hover .jump { color: var(--td-accent); }
-.banner:hover .jump svg { transform: translateX(2px); transition: transform .2s; }
-/* The chevron is an SVG, so bidi never mirrors it — flip it explicitly, and with
-   it the hover nudge (+2px would otherwise pull it back over its own label). */
-:global([dir="rtl"]) .jump svg { transform: scaleX(-1); }
-:global([dir="rtl"]) .banner:hover .jump svg { transform: translateX(-2px) scaleX(-1); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .first .ln::before { animation: tdBlink 1.3s ease-in-out 3; }
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
-@keyframes tdBlink { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 
-/* ── Input panes ───────────────────────────────────────────────────────────
-   Each side is a hairline-framed unit with a header rail (accent tag · file ·
-   tools) over a borderless textarea, so the frame focuses as one. */
-.pane { border: 1px solid var(--td-border-2); background: var(--td-bg-container); transition: border-color .15s; }
-.pane:focus-within { border-color: var(--td-accent); }
-.paneHead { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 10px; border-bottom: 1px solid var(--td-border-2); min-height: 38px; }
-.paneTag { display: inline-flex; align-items: center; gap: 7px; font-family: var(--td-mono); font-weight: 700; font-size: 12px; letter-spacing: .12em; color: var(--td-accent); white-space: nowrap; }
-.paneTag i { width: 7px; height: 7px; background: var(--td-accent); display: inline-block; }
-.paneFile { flex: 1; min-width: 0; font-family: var(--td-mono); font-size: 12px; color: var(--td-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.paneTools { display: inline-flex; align-items: center; gap: 6px; }
+/* ── Tier 1: Input grid (pure CSS responsive) + Swap rail ─────────────────── */
+.inputGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.swapCol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.swapBtn :global(svg) {
+  transform: rotate(90deg);
+}
+@media (min-width: 840px) {
+  .inputGrid {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 10px;
+  }
+  .swapBtn :global(svg) {
+    transform: none;
+  }
+}
 
-/* Line-numbered editor body: a number gutter beside a wrapping textarea. A
-   hidden mirror (.mirror) with identical box + wrap rules measures where each
-   logical line starts; numbers are then absolutely positioned at those tops, so
-   a wrapped line keeps a single number pinned to its first row. Metrics
-   (line-height 20, font 14, 8px vertical pad) mirror CodeInput.tsx. */
+/* ── Input panes ─────────────────────────────────────────────────────────── */
+.pane {
+  border: 1px solid var(--td-border-2);
+  border-radius: var(--radius-lg, 12px);
+  overflow: hidden;
+  background: var(--td-bg-container);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.pane:focus-within {
+  border-color: var(--td-accent);
+}
+.paneDragging {
+  border-color: var(--td-accent);
+  border-style: dashed;
+  background: var(--td-accent-bg);
+}
+
+.paneHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--td-border-2);
+  min-height: 40px;
+}
+.paneTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--td-mono);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--td-text);
+  white-space: nowrap;
+}
+.paneTag i,
+.dotA,
+.dotB {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.paneTagA i,
+.dotA {
+  background: var(--td-del);
+}
+.paneTagB i,
+.dotB {
+  background: var(--td-add);
+}
+.paneFile {
+  flex: 1 1 80px;
+  min-width: 0;
+  font-family: var(--td-mono);
+  font-size: 12px;
+  color: var(--td-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paneDragging .paneFile {
+  color: var(--td-accent);
+  font-weight: 500;
+}
+.paneMeta {
+  font-family: var(--td-mono);
+  font-size: 11px;
+  color: var(--td-text-3);
+  background: var(--td-bg-subtle);
+  border-radius: var(--radius-xs, 4px);
+  padding: 1px 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.paneTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* Line-numbered editor body */
 .editor { display: flex; align-items: stretch; overflow: hidden; }
-.gutter { flex: 0 0 auto; overflow: hidden; position: relative; background: var(--td-bg-container); border-inline-end: 1px solid var(--td-border-2); }
+.gutter { flex: 0 0 auto; overflow: hidden; position: relative; background: var(--td-bg-subtle); border-inline-end: 1px solid var(--td-border-2); }
 .gutterInner { position: relative; will-change: transform; }
 .gutterNum { position: absolute; left: 0; right: 8px; height: 20px; line-height: 20px; text-align: right; font-family: var(--td-mono); font-size: 13px; color: var(--td-text-3); user-select: none; font-variant-numeric: tabular-nums; }
 
@@ -158,12 +170,7 @@
   box-sizing: border-box; padding: 8px 12px; margin: 0;
   font-family: var(--td-mono); font-size: 14px; line-height: 20px;
   white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal;
-  /* Same content-direction pair as .tx above. It rides on the mirror too, but not
-     for the reason you'd guess: measured on /ar, the mirror's line tops are the
-     same with and without it (direction and alignment move glyphs, not rows), so
-     the numbers can't drift from it. It's here because this block's whole contract
-     is "identical to .codeArea" — the mirror is the only way to see what the input
-     box does per line, and a twin that differs in one property stops being proof. */
+  /* Must pair unicode-bidi: plaintext + text-align: left on every content surface */
   unicode-bidi: plaintext; text-align: left;
 }
 .mirror { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; z-index: -1; }
@@ -173,53 +180,437 @@
   overflow-x: hidden; overflow-y: auto;
 }
 
-/* ── Command bar — clusters (view · compare · navigate · actions) ──────────── */
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 4px; }
-.cluster { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* ── Collapsed input summary bar ─────────────────────────────────────────── */
+.collapsedBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 9px 14px;
+  background: var(--td-bg-container);
+  border: 1px solid var(--td-border-2);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-card);
+}
+.collapsedSides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.collapsedSide {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 280px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--td-bg-subtle);
+  border: 1px solid var(--td-border-2);
+  font-family: var(--td-mono);
+  font-size: 12px;
+}
+.collapsedTag {
+  font-weight: 700;
+  color: var(--td-text);
+  flex-shrink: 0;
+}
+.collapsedName {
+  color: var(--td-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.collapsedLines {
+  color: var(--td-text-3);
+  font-size: 11px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.collapsedActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
 
-/* ── Comparison readout — similarity figure + colored counts + totals ──────── */
-.readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; font-family: var(--td-mono); padding: 2px 0; }
-.metric { display: inline-flex; align-items: baseline; gap: 7px; }
-.metricLabel { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--td-text-3); }
-.metricBig { font-size: 19px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.counts { display: inline-flex; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; }
-.cMod { color: var(--td-accent); }
-.cAdd { color: var(--td-add); }
-.cDel { color: var(--td-del); }
+/* ── Empty / waiting prompt strip ────────────────────────────────────────── */
+.emptyBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background: var(--td-bg-container);
+  border: 1px dashed var(--td-border);
+  border-radius: var(--radius-lg, 12px);
+}
+.emptyHint {
+  font-size: 13px;
+  color: var(--td-text-2);
+  line-height: 1.5;
+}
+
+/* ── Tier 2: Unified Diff Studio card ────────────────────────────────────── */
+.resultZone {
+  margin-top: 16px;
+}
+.studio {
+  background: var(--td-bg-container);
+  border: 1px solid var(--td-border-2);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.studioMax {
+  flex: 1;
+  min-height: 0;
+}
+.studioHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--td-border-2);
+}
+.studioActions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.studioOptions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: var(--td-bg-subtle);
+  border-bottom: 1px solid var(--td-border-2);
+}
+.optionGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.optionCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.optionPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--td-border-2);
+  background: var(--td-bg-container);
+  color: var(--td-text-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.optionPill:hover {
+  border-color: var(--td-border);
+  color: var(--td-text);
+}
+.optionPillActive {
+  background: var(--td-accent-bg);
+  border-color: var(--accent-border, var(--td-accent));
+  color: var(--td-accent);
+  font-weight: 600;
+}
+.optionPillActive:hover {
+  border-color: var(--td-accent);
+  color: var(--td-accent);
+}
+
+/* ── Comparison readout ──────────────────────────────────────────────────── */
+.readout { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-family: var(--td-mono); }
+.metric { display: inline-flex; align-items: baseline; gap: 6px; }
+.metricLabel { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--td-text-3); }
+.metricBig { font-size: 18px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.counts { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; }
+.countPill {
+  padding: 1px 7px;
+  border-radius: var(--radius-xs, 4px);
+  line-height: 1.45;
+}
+.cMod { color: var(--td-accent); background: var(--td-accent-bg); }
+.cAdd { color: var(--td-add); background: var(--td-add-wash); }
+.cDel { color: var(--td-del); background: var(--td-del-wash); }
 .totals { color: var(--td-text-3); font-size: 12px; }
 
-/* ── Unified (inline) view ─────────────────────────────────────────────────
-   Single column: a modified row renders as a deletion line then an addition
-   line. Two line-number gutters (old | new) keep both numbers visible. */
+/* ── First-difference banner ─────────────────────────────────────────────── */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  background: var(--td-bg-container);
+  border: 1px solid var(--td-border-2);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: inset 3px 0 0 var(--td-accent);
+  cursor: pointer;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s;
+}
+.bannerEmbedded {
+  border: 0;
+  border-bottom: 1px solid var(--td-border-2);
+  border-radius: 0;
+}
+:global([dir="rtl"]) .banner { box-shadow: inset -3px 0 0 var(--td-accent); }
+.banner:hover { background: var(--td-accent-bg); border-color: var(--accent-border, var(--td-border)); }
+.bannerEmbedded:hover { border-color: var(--td-border-2); }
+.banner:focus-visible { outline: 2px solid var(--td-accent); outline-offset: -2px; }
+.bannerOk { box-shadow: inset 3px 0 0 var(--td-add); cursor: default; }
+:global([dir="rtl"]) .bannerOk { box-shadow: inset -3px 0 0 var(--td-add); }
+.bannerOk:hover { background: var(--td-bg-container); }
+.bannerBody { flex: 1; min-width: 0; }
+.bannerTag { font-family: var(--td-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--td-text-3); margin-bottom: 3px; }
+.bannerMain { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.bannerMsg { font-weight: 600; font-size: 13.5px; color: var(--td-text); }
+.bannerChips { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.chip { font-family: var(--td-mono); font-size: 12px; padding: 1px 8px; border: 1px solid currentColor; border-radius: var(--radius-xs, 4px); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chipDel { color: var(--td-del); background: var(--td-del-wash); }
+.chipAdd { color: var(--td-add); background: var(--td-add-wash); }
+.arrow { color: var(--td-text-3); font-family: var(--td-mono); }
+.okIcon { color: var(--td-add); font-size: 15px; }
+.jump { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; font-family: var(--td-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--td-text-3); white-space: nowrap; transition: color 0.2s; }
+.banner:hover .jump { color: var(--td-accent); }
+.banner:hover .jump svg { transform: translateX(2px); transition: transform 0.2s; }
+:global([dir="rtl"]) .jump svg { transform: scaleX(-1); }
+:global([dir="rtl"]) .banner:hover .jump svg { transform: translateX(-2px) scaleX(-1); }
+
+/* ── Diff viewport & column headers ──────────────────────────────────────── */
+.diff {
+  border: 1px solid var(--td-border-2);
+  border-radius: var(--radius-lg, 12px);
+  overflow: hidden;
+  font-family: var(--td-mono);
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.diffEmbedded {
+  border: 0;
+  border-radius: 0;
+}
+.diffHeader {
+  background: var(--td-bg-subtle);
+  border-bottom: 1px solid var(--td-border-2);
+  font-size: 12px;
+  color: var(--td-text-2);
+}
+.diffHeaderWithRuler {
+  padding-right: 14px;
+}
+.diffHeaderSplit {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+}
+.diffHeaderUnified {
+  display: grid;
+  grid-template-columns: 40px 40px 1fr;
+}
+.diffHeaderLn {
+  text-align: center;
+  padding: 5px 4px;
+  color: var(--td-text-3);
+  border-right: 1px solid var(--td-border-2);
+  font-weight: 600;
+  font-size: 11px;
+}
+.diffHeaderCell {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  min-width: 0;
+}
+.diffHeaderLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.diffHeaderArrow {
+  color: var(--td-text-3);
+  flex-shrink: 0;
+}
+
+.scroll { max-height: 70vh; overflow: auto; }
+.sizer { position: relative; width: 100%; }
+.vrow { position: absolute; top: 0; left: 0; width: 100%; }
+
+.row { display: grid; grid-template-columns: 1fr 1px 1fr; border-bottom: 1px solid var(--td-border-2); }
+.selectable { cursor: pointer; }
+.selectable:hover { box-shadow: inset 3px 0 0 var(--td-accent); }
+.split { background: var(--td-border-2); }
+.cell { display: grid; grid-template-columns: 46px 1fr; align-items: stretch; min-width: 0; }
+.ln {
+  text-align: right;
+  padding: 4px 10px 4px 0;
+  color: var(--td-text-3);
+  background: var(--td-bg-subtle);
+  border-right: 1px solid var(--td-border-2);
+  user-select: none;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+.tx {
+  unicode-bidi: plaintext;
+  text-align: left;
+  padding: 4px 12px 4px 22px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  position: relative;
+  min-width: 0;
+}
+
+.del { background: var(--td-del-wash); }
+.del .ln,
+.modLeft .ln { background: var(--td-del-gutter); }
+.del .tx::before,
+.modLeft .tx::before { content: "\2212"; position: absolute; left: 8px; font-weight: 700; color: var(--td-del); }
+.add { background: var(--td-add-wash); }
+.add .ln,
+.modRight .ln { background: var(--td-add-gutter); }
+.add .tx::before,
+.modRight .tx::before { content: "+"; position: absolute; left: 8px; font-weight: 700; color: var(--td-add); }
+.modLeft { background: var(--td-del-wash); }
+.modRight { background: var(--td-add-wash); }
+.gap { background: repeating-linear-gradient(45deg, transparent, transparent 5px, var(--td-border-2) 5px, var(--td-border-2) 6px); }
+.gap .ln { background: transparent; color: transparent; }
+
+.fragDel { background: color-mix(in srgb, var(--td-del) 24%, transparent); border-bottom: 2px solid var(--td-del); }
+.fragAdd { background: color-mix(in srgb, var(--td-add) 24%, transparent); border-bottom: 2px solid var(--td-add); }
+.fragFirst { background: color-mix(in srgb, var(--td-accent) 28%, transparent); border-bottom: 2px solid var(--td-accent); }
+
+.current { box-shadow: inset 4px 0 0 var(--td-accent); outline: 1px solid var(--td-accent); outline-offset: -1px; position: relative; z-index: 1; }
+.first { box-shadow: inset 2px 0 0 var(--td-accent); }
+.first .ln::before { content: "\25B6"; position: absolute; left: 4px; top: 5px; color: var(--td-accent); font-size: 9px; }
+
+.fold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  color: var(--td-text-3);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  background: var(--td-bg-subtle);
+  border-bottom: 1px solid var(--td-border-2);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.fold:hover {
+  background: var(--td-accent-bg);
+  color: var(--td-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .first .ln::before { animation: tdBlink 1.3s ease-in-out 3; }
+}
+@keyframes tdBlink { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+/* ── Unified (inline) view ───────────────────────────────────────────────── */
 .urow { display: grid; grid-template-columns: 40px 40px 1fr; border-bottom: 1px solid var(--td-border-2); }
-.uln { text-align: right; padding: 4px 8px 4px 0; color: var(--td-text-3); background: var(--td-bg-container); border-right: 1px solid var(--td-border-2); user-select: none; font-size: 13px; }
-.utx { unicode-bidi: plaintext; text-align: left; padding: 4px 12px 4px 22px; white-space: pre-wrap; word-break: break-all; position: relative; min-width: 0; }
+.uln {
+  text-align: right;
+  padding: 4px 8px 4px 0;
+  color: var(--td-text-3);
+  background: var(--td-bg-subtle);
+  border-right: 1px solid var(--td-border-2);
+  user-select: none;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.del .uln { background: var(--td-del-gutter); }
+.add .uln { background: var(--td-add-gutter); }
+.utx {
+  unicode-bidi: plaintext;
+  text-align: left;
+  padding: 4px 12px 4px 22px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  position: relative;
+  min-width: 0;
+}
 .del .utx::before { content: "\2212"; position: absolute; left: 8px; font-weight: 700; color: var(--td-del); }
 .add .utx::before { content: "+"; position: absolute; left: 8px; font-weight: 700; color: var(--td-add); }
 
-/* ── Overview ruler ────────────────────────────────────────────────────────
-   A thin track beside the scroll area; each change is a colored tick at its
-   proportional position. Click jumps to that hunk. */
+/* ── Overview ruler ──────────────────────────────────────────────────────── */
 .withRuler { display: flex; align-items: stretch; }
 .withRuler .scroll { flex: 1; min-width: 0; }
-.ruler { position: relative; flex: 0 0 12px; width: 12px; background: var(--td-bg-container); border-inline-start: 1px solid var(--td-border-2); }
-.tick { position: absolute; left: 2px; right: 2px; cursor: pointer; opacity: .8; transition: opacity .15s; }
-.tick:hover { opacity: 1; left: 1px; right: 1px; }
+.ruler {
+  position: relative;
+  flex: 0 0 14px;
+  width: 14px;
+  background: var(--td-bg-subtle);
+  border-inline-start: 1px solid var(--td-border-2);
+}
+.tick {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  border-radius: 2px;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.15s ease, left 0.15s ease, right 0.15s ease;
+}
+.tick:hover,
+.tickActive {
+  opacity: 1;
+  left: 1px;
+  right: 1px;
+}
+.tickActive {
+  outline: 1px solid var(--td-accent);
+  outline-offset: 1px;
+}
 .tickMod { background: var(--td-accent); }
 .tickAdd { background: var(--td-add); }
 .tickDel { background: var(--td-del); }
 
-/* ── Fullscreen (maximized) diff ─────────────────────────────────────────────
-   A fixed overlay so the whole viewport becomes diff — for spotting changes on
-   a large screen. A slim rail keeps the readout + view/nav controls in reach;
-   the diff itself flex-fills the rest (no 72vh cap). */
-/* Inline result zone: same vertical rhythm the surrounding antd Space provides
-   (16px) between the readout and the diff, and above it from the command bar. */
-.resultZone { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
-.overlay { position: fixed; inset: 0; z-index: 1000; background: var(--td-bg-container); display: flex; flex-direction: column; outline: none; }
-.overlayHead { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--td-border); }
-.overlayHead .readout { flex: 0 0 auto; }
-.overlayControls { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-inline-start: auto; }
+/* ── Fullscreen (maximized) diff ─────────────────────────────────────────── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg-canvas);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+@media (max-width: 639px) {
+  .overlay {
+    padding: 0;
+  }
+  .overlay .studioMax {
+    border-radius: 0;
+    border: 0;
+  }
+}
 .diffFill { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 0; }
 .diffFill .withRuler { flex: 1; min-height: 0; }
 .diffFill .scroll { max-height: none; }

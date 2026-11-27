@@ -2,9 +2,8 @@
 
 import React, { useImperativeHandle, useMemo, useRef, useState } from "react";
 import { ColumnHeightOutlined } from "@ant-design/icons";
-import { useTranslations } from "next-intl";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import styles from "./textDiff.module.css";
+import styles from "./diffPane.module.css";
 import type { DiffResult, DiffRow, InlineSpan } from "./diffEngine";
 
 interface DisplayItem { kind: "row" | "fold"; row?: DiffRow; index?: number; foldCount?: number; foldKey?: number; }
@@ -113,6 +112,12 @@ export interface DiffPaneHandle {
   scrollToHunk: (rowIndex: number) => void;
 }
 
+export interface DiffPaneLabels {
+  sideA?: string;
+  sideB?: string;
+  foldHidden?: (count: number) => string;
+}
+
 interface Props {
   result: DiffResult;
   diffOnly: boolean;
@@ -127,6 +132,10 @@ interface Props {
   /** Display labels for A and B sides in the column header. */
   aLabel?: string;
   bLabel?: string;
+  /** Localized labels injected by the caller so DiffPane stays namespace-agnostic. */
+  labels?: DiffPaneLabels;
+  /** Hide the built-in A/B column header when the caller provides its own selector bar above. */
+  hideHeader?: boolean;
   /** Dock flush inside the unified Diff Studio card (no outer border/radius). */
   embedded?: boolean;
   /** Overview-ruler tick click → jump to that hunk (parent syncs the i/n counter, scroll-centers it). */
@@ -138,8 +147,7 @@ interface Props {
   ref?: React.Ref<DiffPaneHandle>;
 }
 
-const DiffPane = ({ result, diffOnly, context, view, activeHunk, activeHunkIndex, aLabel, bLabel, embedded, onSelectHunk, onPickHunk, maximized, ref }: Props) => {
-  const t = useTranslations("TextDiff");
+const DiffPane = ({ result, diffOnly, context, view, activeHunk, activeHunkIndex, aLabel, bLabel, labels, hideHeader, embedded, onSelectHunk, onPickHunk, maximized, ref }: Props) => {
   // Folds the user has clicked to expand. Reset during render (React's
   // "adjust state when a prop changes" pattern) whenever the diff changes, since
   // row indices (the fold keys) no longer correspond to the previous result.
@@ -210,8 +218,10 @@ const DiffPane = ({ result, diffOnly, context, view, activeHunk, activeHunkIndex
 
   const rootCls = [styles.diff, embedded && styles.diffEmbedded, maximized && styles.diffFill].filter(Boolean).join(" ");
   const hasRuler = ticks.length > 0;
-  const sideAText = aLabel ? `${t("sideA")} · ${aLabel}` : t("sideA");
-  const sideBText = bLabel ? `${t("sideB")} · ${bLabel}` : t("sideB");
+  const sideA = labels?.sideA ?? "A";
+  const sideB = labels?.sideB ?? "B";
+  const sideAText = aLabel ? `${sideA} · ${aLabel}` : sideA;
+  const sideBText = bLabel ? `${sideB} · ${bLabel}` : sideB;
 
   return (
     // GEOMETRY is pinned LTR while the rest of the page mirrors. Not a shortcut —
@@ -225,33 +235,35 @@ const DiffPane = ({ result, diffOnly, context, view, activeHunk, activeHunkIndex
     // line's trailing ? to the reading start and reorders a mixed CSV row's fields,
     // so each line's content direction comes from the .tx/.utx rules instead.
     <div className={rootCls} dir="ltr">
-      <div className={`${styles.diffHeader}${hasRuler ? ` ${styles.diffHeaderWithRuler}` : ""}`}>
-        {view === "split" ? (
-          <div className={styles.diffHeaderSplit}>
-            <div className={styles.diffHeaderCell} title={sideAText}>
-              <i className={styles.dotA} aria-hidden />
-              <span className={styles.diffHeaderLabel}>{sideAText}</span>
+      {!hideHeader && (
+        <div className={`${styles.diffHeader}${hasRuler ? ` ${styles.diffHeaderWithRuler}` : ""}`}>
+          {view === "split" ? (
+            <div className={styles.diffHeaderSplit}>
+              <div className={styles.diffHeaderCell} title={sideAText}>
+                <i className={styles.dotA} aria-hidden />
+                <span className={styles.diffHeaderLabel}>{sideAText}</span>
+              </div>
+              <div className={styles.split} />
+              <div className={styles.diffHeaderCell} title={sideBText}>
+                <i className={styles.dotB} aria-hidden />
+                <span className={styles.diffHeaderLabel}>{sideBText}</span>
+              </div>
             </div>
-            <div className={styles.split} />
-            <div className={styles.diffHeaderCell} title={sideBText}>
-              <i className={styles.dotB} aria-hidden />
-              <span className={styles.diffHeaderLabel}>{sideBText}</span>
+          ) : (
+            <div className={styles.diffHeaderUnified}>
+              <div className={styles.diffHeaderLn}>{sideA}</div>
+              <div className={styles.diffHeaderLn}>{sideB}</div>
+              <div className={styles.diffHeaderCell}>
+                <i className={styles.dotA} aria-hidden />
+                <span className={styles.diffHeaderLabel} title={sideAText}>{sideAText}</span>
+                <span className={styles.diffHeaderArrow} aria-hidden>→</span>
+                <i className={styles.dotB} aria-hidden />
+                <span className={styles.diffHeaderLabel} title={sideBText}>{sideBText}</span>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className={styles.diffHeaderUnified}>
-            <div className={styles.diffHeaderLn}>{t("sideA")}</div>
-            <div className={styles.diffHeaderLn}>{t("sideB")}</div>
-            <div className={styles.diffHeaderCell}>
-              <i className={styles.dotA} aria-hidden />
-              <span className={styles.diffHeaderLabel} title={sideAText}>{sideAText}</span>
-              <span className={styles.diffHeaderArrow} aria-hidden>→</span>
-              <i className={styles.dotB} aria-hidden />
-              <span className={styles.diffHeaderLabel} title={sideBText}>{sideBText}</span>
-            </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       <div className={styles.withRuler}>
         <div ref={scrollRef} className={styles.scroll}>
           <div className={styles.sizer} style={{ height: virtualizer.getTotalSize() }}>
@@ -271,7 +283,7 @@ const DiffPane = ({ result, diffOnly, context, view, activeHunk, activeHunkIndex
                   {it.kind === "fold" ? (
                     <div className={styles.fold} onClick={() => setExpanded((prev) => new Set(prev).add(it.foldKey!))}>
                       <ColumnHeightOutlined aria-hidden />
-                      <span>{t("foldHidden", { n: it.foldCount ?? 0 })}</span>
+                      <span>{labels?.foldHidden ? labels.foldHidden(it.foldCount ?? 0) : String(it.foldCount ?? 0)}</span>
                     </div>
                   ) : view === "unified" ? (
                     unifiedLines(it.row!, isActive)

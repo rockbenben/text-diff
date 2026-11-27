@@ -37,6 +37,8 @@ export interface DiffOptions {
   ignoreWhitespace: boolean;
   ignoreCase: boolean;
   charLevel: boolean;
+  /** Optional deadline override in ms; defaults to DIFF_TIMEOUT_MS (3000ms). */
+  timeoutMs?: number;
 }
 
 export interface DiffResult {
@@ -117,7 +119,8 @@ export function computeDiff(aRaw: string, bRaw: string, opts: DiffOptions, force
   const b = normalize(bRaw);
   // One deadline for the whole comparison (line diff + char-level enrichment).
   // force → no limit (the user opted into a full, possibly slow, run).
-  const deadline = force ? Infinity : Date.now() + DIFF_TIMEOUT_MS;
+  const timeoutMs = opts.timeoutMs ?? DIFF_TIMEOUT_MS;
+  const deadline = force ? Infinity : Date.now() + timeoutMs;
 
   // Split into line arrays and diff THOSE (not the raw strings). Diffing line
   // arrays compares lines by content, so a trailing newline on one side — or an
@@ -140,7 +143,7 @@ export function computeDiff(aRaw: string, bRaw: string, opts: DiffOptions, force
   const comparator = (l: string, r: string) => normLine(l) === normLine(r);
   const parts = force
     ? diffArrays(aOrigLines, bOrigLines, { comparator })
-    : diffArrays(aOrigLines, bOrigLines, { comparator, timeout: DIFF_TIMEOUT_MS });
+    : diffArrays(aOrigLines, bOrigLines, { comparator, timeout: timeoutMs });
   // Aborted (sides too dissimilar to diff within budget). We deliberately do NOT
   // synthesize an all-replace view — pairing unrelated lines as "modifications"
   // is a misleading "everything changed" diff a user could mistake for the real

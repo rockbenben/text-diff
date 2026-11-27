@@ -4,7 +4,7 @@ import React from "react";
 import { RightOutlined, CheckOutlined } from "@ant-design/icons";
 import { useTranslations } from "next-intl";
 import styles from "./textDiff.module.css";
-import type { FirstDiff } from "./diffEngine";
+import type { FirstDiff } from "@/app/components/diff/diffEngine";
 
 interface Props {
   first: FirstDiff;

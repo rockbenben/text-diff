@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, App, Button, Segmented, Select, Space, Tooltip, Typography, Upload } from "antd";
+import { Alert, App, Button, Segmented, Select, Space, Spin, Tooltip, Typography, Upload } from "antd";
 import {
   ClearOutlined,
   CloseOutlined,
@@ -22,15 +22,27 @@ import { decodeFileBytes, normalizeNewlines, getFileTypePresetConfig } from "@/a
 import { useLocalStorage } from "@/app/hooks/useLocalStorage";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
 import { useFileExport } from "@/app/hooks/useFileExport";
-import { computeDiff, detectFormat } from "./diffEngine";
-import type { FormatKind } from "./formats";
-import DiffPane, { type DiffPaneHandle } from "./DiffPane";
+import { computeDiff, detectFormat, type DiffResult } from "@/app/components/diff/diffEngine";
+import { computeDiffAsync } from "@/app/components/diff/computeDiffAsync";
+import type { FormatKind } from "@/app/components/diff/formats";
+import DiffPane, { type DiffPaneHandle } from "@/app/components/diff/DiffPane";
 import FirstDiffBanner from "./FirstDiffBanner";
 import CodeInput from "./CodeInput";
 import styles from "./textDiff.module.css";
 
 const ENCODINGS = ["utf-8", "gbk", "big5", "utf-16le"] as const;
 const FORMATS: FormatKind[] = ["plain", "csv", "tsv", "ini", "json"];
+const SYNC_DIFF_CHAR_LIMIT = 10_000;
+
+interface DiffRequestKey {
+  aText: string;
+  bText: string;
+  format: FormatKind;
+  ignoreWhitespace: boolean;
+  ignoreCase: boolean;
+  charLevel: boolean;
+  force: boolean;
+}
 // Shared richText preset (single source of truth in fileTypes.ts) + the text/*
 // MIME wildcard so any text file passes the OS dialog's default filter (user can
 // still switch to "all files").
@@ -123,14 +135,60 @@ const TextDiff = () => {
   // the timeout guard re-arms on the next render.
   const effectiveForce = forceCompute && !inputsChanged;
 
-  // The diff is hard-bounded by DIFF_TIMEOUT_MS: if the two sides are too
-  // dissimilar to finish in time it returns `aborted`. A forced run re-computes
-  // with no timeout for a full, possibly slow, comparison the user asked for.
-  const computed = useMemo(
+  // Keep small diffs synchronous for instant keystroke feedback; offload large
+  // inputs and forced full compares to the Web Worker so the main thread stays responsive.
+  const shouldComputeAsync = bothPresent && (effectiveForce || aText.length + bText.length > SYNC_DIFF_CHAR_LIMIT);
+  const [asyncDiff, setAsyncDiff] = useState<{ key: DiffRequestKey; result: DiffResult } | null>(null);
+
+  const syncComputed = useMemo(
     () =>
-      bothPresent ? computeDiff(aText, bText, { format, ignoreWhitespace, ignoreCase, charLevel }, effectiveForce) : null,
-    [bothPresent, effectiveForce, aText, bText, format, ignoreWhitespace, ignoreCase, charLevel],
+      bothPresent && !shouldComputeAsync
+        ? computeDiff(aText, bText, { format, ignoreWhitespace, ignoreCase, charLevel }, false)
+        : null,
+    [bothPresent, shouldComputeAsync, aText, bText, format, ignoreWhitespace, ignoreCase, charLevel],
   );
+
+  useEffect(() => {
+    if (!shouldComputeAsync) return;
+    const controller = new AbortController();
+    const requestKey: DiffRequestKey = {
+      aText,
+      bText,
+      format,
+      ignoreWhitespace,
+      ignoreCase,
+      charLevel,
+      force: effectiveForce,
+    };
+    void computeDiffAsync(
+      aText,
+      bText,
+      { format, ignoreWhitespace, ignoreCase, charLevel },
+      controller.signal,
+      effectiveForce,
+    ).then(
+      (nextResult) => {
+        if (!controller.signal.aborted) {
+          setAsyncDiff({ key: requestKey, result: nextResult });
+        }
+      },
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [shouldComputeAsync, aText, bText, format, ignoreWhitespace, ignoreCase, charLevel, effectiveForce]);
+
+  const asyncMatches = Boolean(
+    asyncDiff &&
+      asyncDiff.key.aText === aText &&
+      asyncDiff.key.bText === bText &&
+      asyncDiff.key.format === format &&
+      asyncDiff.key.ignoreWhitespace === ignoreWhitespace &&
+      asyncDiff.key.ignoreCase === ignoreCase &&
+      asyncDiff.key.charLevel === charLevel &&
+      asyncDiff.key.force === effectiveForce,
+  );
+  const computed = !bothPresent ? null : shouldComputeAsync ? (asyncMatches ? asyncDiff!.result : null) : syncComputed;
+  const isComputing = shouldComputeAsync && !asyncMatches;
   // On timeout show only the warning — no diff. `result` is null'd so every diff
   // surface (banner, toolbar, readout, pane) skips, leaving the warning + force.
   const aborted = !!computed?.aborted;
@@ -534,7 +592,13 @@ const TextDiff = () => {
           </div>
         )}
 
-        {!result && !aborted && (
+        {!result && !aborted && isComputing && (
+          <div className={styles.emptyBar}>
+            <Spin size="small" />
+          </div>
+        )}
+
+        {!result && !aborted && !isComputing && (
           <div className={styles.emptyBar}>
             {!hasAnyContent ? (
               <>
@@ -626,6 +690,7 @@ const TextDiff = () => {
               activeHunkIndex={activeHunkIndex}
               aLabel={a.filename ?? t("manualInput")}
               bLabel={b.filename ?? t("manualInput")}
+              labels={{ sideA: t("sideA"), sideB: t("sideB"), foldHidden: (n) => t("foldHidden", { n }) }}
               onSelectHunk={gotoHunk}
               onPickHunk={selectHunk}
               maximized={maximized}

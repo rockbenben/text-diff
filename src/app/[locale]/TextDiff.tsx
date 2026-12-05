@@ -1,5 +1,6 @@
 "use client";
 
+import { useFileDrop } from "@/app/hooks/useFileDrop";
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, App, Button, Segmented, Select, Space, Spin, Tooltip, Typography, Upload } from "antd";
 import {
@@ -76,7 +77,6 @@ interface SideState { text: string; bytes: ArrayBuffer | null; filename: string 
 const emptySide: SideState = { text: "", bytes: null, filename: null, encoding: "utf-8" };
 
 const countLines = (s: string) => (s === "" ? 0 : s.split("\n").length);
-const isFileDrag = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
 
 const TextDiff = () => {
   const t = useTranslations("TextDiff");
@@ -97,7 +97,6 @@ const TextDiff = () => {
   const [forceCompute, setForceCompute] = useState(false); // user opted into a full diff after a timeout
   const [maximized, setMaximized] = useState(false); // fullscreen the diff for large-screen comparison
   const [inputsCollapsed, setInputsCollapsed] = useState(false);
-  const [dragSide, setDragSide] = useState<"a" | "b" | null>(null);
   const { copyToClipboard } = useCopyToClipboard();
 
   const paneRef = useRef<DiffPaneHandle>(null);
@@ -335,35 +334,21 @@ const TextDiff = () => {
   const activeHunkIndex = result && result.hunks.length ? Math.min(hunkIdx, result.hunks.length - 1) : undefined;
   const activeHunk = activeHunkIndex !== undefined && result ? result.hunks[activeHunkIndex] : undefined;
 
+  const dropA = useFileDrop((files) => loadFile("a", files[0]));
+  const dropB = useFileDrop((files) => loadFile("b", files[0]));
+
   const renderSide = (side: "a" | "b") => {
     const s = side === "a" ? a : b;
     const sideLabel = side === "a" ? t("sideA") : t("sideB");
     const copyLabel = side === "a" ? t("copyA") : t("copyB");
     const lines = countLines(s.text);
-    const isDragging = dragSide === side;
+    const { isDraggingFile: isDragging, dropProps } = side === "a" ? dropA : dropB;
 
     return (
       <div
         key={side}
         className={`${styles.pane}${isDragging ? ` ${styles.paneDragging}` : ""}`}
-        onDragOver={(e) => {
-          if (!isFileDrag(e)) return;
-          e.preventDefault();
-          if (dragSide !== side) setDragSide(side);
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-            setDragSide((cur) => (cur === side ? null : cur));
-          }
-        }}
-        onDrop={(e) => {
-          const f = e.dataTransfer.files?.[0];
-          if (isFileDrag(e) || f) {
-            e.preventDefault();
-          }
-          setDragSide(null);
-          if (f) loadFile(side, f);
-        }}>
+        {...dropProps}>
         <div className={styles.paneHead}>
           <span className={`${styles.paneTag} ${side === "a" ? styles.paneTagA : styles.paneTagB}`}>
             <i aria-hidden />

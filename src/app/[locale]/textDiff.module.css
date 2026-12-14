@@ -340,6 +340,10 @@
   border-color: var(--td-accent);
   color: var(--td-accent);
 }
+.optionPill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 /* ── Comparison readout ──────────────────────────────────────────────────── */
 .readout { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-family: var(--td-mono); }

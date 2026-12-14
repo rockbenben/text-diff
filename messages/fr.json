@@ -327,6 +327,14 @@
     "collapseInputs": "Masquer les entrées",
     "expandInputs": "Modifier les entrées",
     "clearSide": "Effacer",
-    "dropFileHere": "Déposez le fichier pour le charger"
+    "dropFileHere": "Déposez le fichier pour le charger",
+    "viewRedline": "Révisions",
+    "exportRedlineHtml": "Document annoté (.html)",
+    "exportRedlinePdf": "Imprimer / Enregistrer en PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Diff unifié (.patch)",
+    "redlineDeleted": "Supprimé",
+    "redlineAdded": "Ajouté",
+    "printFailed": "Impossible d'ouvrir la boîte de dialogue d'impression"
   }
 }

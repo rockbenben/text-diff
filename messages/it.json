@@ -327,6 +327,14 @@
     "collapseInputs": "Nascondi input",
     "expandInputs": "Modifica input",
     "clearSide": "Cancella",
-    "dropFileHere": "Rilascia il file per caricarlo"
+    "dropFileHere": "Rilascia il file per caricarlo",
+    "viewRedline": "Revisioni",
+    "exportRedlineHtml": "Documento con revisioni (.html)",
+    "exportRedlinePdf": "Stampa / Salva come PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Diff unificato (.patch)",
+    "redlineDeleted": "Eliminato",
+    "redlineAdded": "Aggiunto",
+    "printFailed": "Impossibile aprire la finestra di stampa"
   }
 }

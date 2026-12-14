@@ -327,6 +327,14 @@
     "collapseInputs": "Свернуть ввод",
     "expandInputs": "Редактировать ввод",
     "clearSide": "Очистить",
-    "dropFileHere": "Отпустите файл для загрузки"
+    "dropFileHere": "Отпустите файл для загрузки",
+    "viewRedline": "Правки",
+    "exportRedlineHtml": "Документ с правками (.html)",
+    "exportRedlinePdf": "Печать / Сохранить как PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Единый diff (.patch)",
+    "redlineDeleted": "Удалено",
+    "redlineAdded": "Добавлено",
+    "printFailed": "Не удалось открыть диалог печати"
   }
 }

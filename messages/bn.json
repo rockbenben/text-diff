@@ -327,6 +327,14 @@
     "collapseInputs": "ইনপুট লুকান",
     "expandInputs": "ইনপুট সম্পাদনা",
     "clearSide": "মুছুন",
-    "dropFileHere": "লোড করতে ফাইল ড্রপ করুন"
+    "dropFileHere": "লোড করতে ফাইল ড্রপ করুন",
+    "viewRedline": "রেডলাইন",
+    "exportRedlineHtml": "রেডলাইন HTML (.html)",
+    "exportRedlinePdf": "প্রিন্ট / PDF হিসেবে সংরক্ষণ",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "ইউনিফাইড diff (.patch)",
+    "redlineDeleted": "মুছে ফেলা",
+    "redlineAdded": "যোগ করা",
+    "printFailed": "প্রিন্ট ডায়ালগ খোলা যায়নি"
   }
 }

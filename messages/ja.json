@@ -327,6 +327,14 @@
     "collapseInputs": "入力を折りたたむ",
     "expandInputs": "入力を編集",
     "clearSide": "クリア",
-    "dropFileHere": "ドロップしてファイルを読み込む"
+    "dropFileHere": "ドロップしてファイルを読み込む",
+    "viewRedline": "変更履歴",
+    "exportRedlineHtml": "赤入れ HTML (.html)",
+    "exportRedlinePdf": "印刷 / PDF として保存",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "統合 diff (.patch)",
+    "redlineDeleted": "削除",
+    "redlineAdded": "追加",
+    "printFailed": "印刷ダイアログを開けませんでした"
   }
 }

@@ -327,6 +327,14 @@
     "collapseInputs": "收合輸入",
     "expandInputs": "展開編輯",
     "clearSide": "清空",
-    "dropFileHere": "放開以載入檔案"
+    "dropFileHere": "放開以載入檔案",
+    "viewRedline": "修訂",
+    "exportRedlineHtml": "紅線文件 (.html)",
+    "exportRedlinePdf": "列印 / 另存為 PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "統一 diff (.patch)",
+    "redlineDeleted": "刪除",
+    "redlineAdded": "新增",
+    "printFailed": "無法開啟列印對話方塊"
   }
 }

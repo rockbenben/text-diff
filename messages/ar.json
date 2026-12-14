@@ -327,6 +327,14 @@
     "collapseInputs": "إخفاء الإدخال",
     "expandInputs": "تعديل الإدخال",
     "clearSide": "مسح",
-    "dropFileHere": "أفلت الملف للتحميل"
+    "dropFileHere": "أفلت الملف للتحميل",
+    "viewRedline": "تتبع التغييرات",
+    "exportRedlineHtml": "مستند التعديلات (.html)",
+    "exportRedlinePdf": "طباعة / حفظ كـ PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "diff موحّد (.patch)",
+    "redlineDeleted": "محذوف",
+    "redlineAdded": "مضاف",
+    "printFailed": "تعذر فتح مربع حوار الطباعة"
   }
 }

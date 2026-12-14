@@ -2,7 +2,7 @@
 
 import { useFileDrop } from "@/app/hooks/useFileDrop";
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, App, Button, Segmented, Select, Space, Spin, Tooltip, Typography, Upload } from "antd";
+import { Alert, App, Button, Dropdown, Segmented, Select, Space, Spin, Tooltip, Typography, Upload, type MenuProps } from "antd";
 import {
   ClearOutlined,
   CloseOutlined,
@@ -10,23 +10,27 @@ import {
   DownloadOutlined,
   DownOutlined,
   EditOutlined,
+  FileMarkdownOutlined,
+  FilePdfOutlined,
   FileTextOutlined,
   FullscreenExitOutlined,
   FullscreenOutlined,
+  Html5Outlined,
   SwapOutlined,
   UploadOutlined,
   UpOutlined,
 } from "@ant-design/icons";
 import { useTranslations } from "next-intl";
 import { createPatch } from "diff";
-import { decodeFileBytes, normalizeNewlines, getFileTypePresetConfig } from "@/app/utils";
+import { decodeFileBytes, normalizeNewlines, getFileTypePresetConfig, splitFileName } from "@/app/utils";
 import { useLocalStorage } from "@/app/hooks/useLocalStorage";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
 import { useFileExport } from "@/app/hooks/useFileExport";
 import { computeDiff, detectFormat, type DiffResult } from "@/app/components/diff/diffEngine";
 import { computeDiffAsync } from "@/app/components/diff/computeDiffAsync";
 import type { FormatKind } from "@/app/components/diff/formats";
-import DiffPane, { type DiffPaneHandle } from "@/app/components/diff/DiffPane";
+import DiffPane, { type DiffPaneHandle, type DiffViewMode } from "@/app/components/diff/DiffPane";
+import { formatCriticMarkup, formatRedlineHtml, printRedlineHtml } from "@/app/components/diff/redline";
 import FirstDiffBanner from "./FirstDiffBanner";
 import CodeInput from "./CodeInput";
 import styles from "./textDiff.module.css";
@@ -92,7 +96,7 @@ const TextDiff = () => {
   const [charLevel, setCharLevel] = useLocalStorage("text-diff-charLevel", true);
   const [diffOnly, setDiffOnly] = useLocalStorage("text-diff-diffOnly", true);
   const [context, setContext] = useLocalStorage("text-diff-context", 1);
-  const [view, setView] = useLocalStorage<"split" | "unified">("text-diff-view", "split");
+  const [view, setView] = useLocalStorage<DiffViewMode>("text-diff-view", "split");
   const [hunkIdx, setHunkIdx] = useState(0);
   const [forceCompute, setForceCompute] = useState(false); // user opted into a full diff after a timeout
   const [maximized, setMaximized] = useState(false); // fullscreen the diff for large-screen comparison
@@ -299,6 +303,61 @@ const TextDiff = () => {
     void exportFile(patch, (b.filename ?? "text") + ".patch", undefined, t("exportDone"));
   };
 
+  const getExportBaseName = () => (b.filename ? splitFileName(b.filename).nameWithoutExt : "text");
+
+  const buildHtmlReport = () => {
+    if (!result) return "";
+    const lang = typeof document !== "undefined" ? (document.documentElement.lang || "en") : "en";
+    const dir = typeof document !== "undefined" && document.documentElement.dir === "rtl" ? "rtl" : "ltr";
+    const aLabel = a.filename ? `${t("sideA")} · ${a.filename}` : t("sideA");
+    const bLabel = b.filename ? `${t("sideB")} · ${b.filename}` : t("sideB");
+    const { mods, adds, dels } = result.stats;
+    return formatRedlineHtml(
+      result.rows,
+      {
+        title: `${aLabel} → ${bLabel}`,
+        aLabel,
+        bLabel,
+        lang,
+        dir,
+        labels: {
+          deleted: t("redlineDeleted"),
+          added: t("redlineAdded"),
+          statsSummary: t("stats", { count: mods + adds + dels, mods, adds, dels }),
+        },
+      },
+      { ignoreCase },
+    );
+  };
+
+  const exportRedlineHtml = () => {
+    const html = buildHtmlReport();
+    if (!html) return;
+    void exportFile(html, `${getExportBaseName()}.redline.html`, "text/html;charset=utf-8", t("exportDone"));
+  };
+
+  const exportRedlinePdf = () => {
+    const html = buildHtmlReport();
+    if (!html) return;
+    if (!printRedlineHtml(html)) {
+      message.error(t("printFailed"));
+    }
+  };
+
+  const exportCriticMarkup = () => {
+    if (!result) return;
+    const md = formatCriticMarkup(result.rows, { ignoreCase });
+    void exportFile(md, `${getExportBaseName()}.redline.md`, "text/markdown;charset=utf-8", t("exportDone"));
+  };
+
+  const exportMenuItems: MenuProps["items"] = [
+    { key: "html", icon: <Html5Outlined aria-hidden />, label: t("exportRedlineHtml"), onClick: exportRedlineHtml },
+    { key: "pdf", icon: <FilePdfOutlined aria-hidden />, label: t("exportRedlinePdf"), onClick: exportRedlinePdf },
+    { key: "critic", icon: <FileMarkdownOutlined aria-hidden />, label: t("exportCriticMarkup"), onClick: exportCriticMarkup },
+    { type: "divider" },
+    { key: "patch", icon: <FileTextOutlined aria-hidden />, label: t("exportPatch"), onClick: exportPatch },
+  ];
+
   const gotoHunk = (idx: number) => {
     if (!result || result.hunks.length === 0) return;
     const clamped = (idx + result.hunks.length) % result.hunks.length;
@@ -492,6 +551,7 @@ const TextDiff = () => {
           type="button"
           className={`${styles.optionPill}${charLevel ? ` ${styles.optionPillActive}` : ""}`}
           aria-pressed={charLevel}
+          disabled={view === "redline"}
           onClick={() => setCharLevel((v) => !v)}>
           {t("charLevel")}
         </button>
@@ -632,21 +692,23 @@ const TextDiff = () => {
             <div className={styles.studioHead}>
               {readout}
               <div className={styles.studioActions}>
-                <Segmented<"split" | "unified">
+                <Segmented<DiffViewMode>
                   size="small"
                   value={view}
                   onChange={setView}
                   options={[
                     { value: "split", label: t("viewSplit") },
                     { value: "unified", label: t("viewUnified") },
+                    { value: "redline", label: t("viewRedline") },
                   ]}
                 />
                 {navControls}
-                <Tooltip title={t("exportDiffTooltip")}>
-                  <Button size="small" icon={<DownloadOutlined aria-hidden />} onClick={exportPatch}>
+                <Dropdown menu={{ items: exportMenuItems }} trigger={["click"]}>
+                  <Button size="small" icon={<DownloadOutlined aria-hidden />}>
                     {t("exportDiff")}
+                    <DownOutlined aria-hidden style={{ fontSize: 10 }} />
                   </Button>
-                </Tooltip>
+                </Dropdown>
                 {!maximized && !showCollapsedBar && (
                   <Button size="small" icon={<UpOutlined aria-hidden />} onClick={() => setInputsCollapsed(true)}>
                     {t("collapseInputs")}
@@ -671,6 +733,7 @@ const TextDiff = () => {
               diffOnly={diffOnly}
               context={context}
               view={view}
+              ignoreCase={ignoreCase}
               activeHunk={activeHunk}
               activeHunkIndex={activeHunkIndex}
               aLabel={a.filename ?? t("manualInput")}

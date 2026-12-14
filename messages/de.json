@@ -327,6 +327,14 @@
     "collapseInputs": "Eingaben ausblenden",
     "expandInputs": "Eingaben bearbeiten",
     "clearSide": "Leeren",
-    "dropFileHere": "Datei zum Laden ablegen"
+    "dropFileHere": "Datei zum Laden ablegen",
+    "viewRedline": "Änderungen",
+    "exportRedlineHtml": "Redline-HTML (.html)",
+    "exportRedlinePdf": "Drucken / Als PDF speichern",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Unified Diff (.patch)",
+    "redlineDeleted": "Gelöscht",
+    "redlineAdded": "Hinzugefügt",
+    "printFailed": "Druckdialog konnte nicht geöffnet werden"
   }
 }

@@ -327,6 +327,14 @@
     "collapseInputs": "इनपुट छिपाएं",
     "expandInputs": "इनपुट संपादित करें",
     "clearSide": "साफ़ करें",
-    "dropFileHere": "लोड करने के लिए फ़ाइल छोड़ें"
+    "dropFileHere": "लोड करने के लिए फ़ाइल छोड़ें",
+    "viewRedline": "रेडलाइन",
+    "exportRedlineHtml": "रेडलाइन HTML (.html)",
+    "exportRedlinePdf": "प्रिंट / PDF के रूप में सहेजें",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "एकीकृत diff (.patch)",
+    "redlineDeleted": "हटाया गया",
+    "redlineAdded": "जोड़ा गया",
+    "printFailed": "प्रिंट संवाद खोलने में असमर्थ"
   }
 }

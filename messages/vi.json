@@ -327,6 +327,14 @@
     "collapseInputs": "Thu gọn ô nhập",
     "expandInputs": "Chỉnh sửa ô nhập",
     "clearSide": "Xóa",
-    "dropFileHere": "Thả tệp để tải"
+    "dropFileHere": "Thả tệp để tải",
+    "viewRedline": "Theo dõi sửa đổi",
+    "exportRedlineHtml": "Tài liệu sửa đổi (.html)",
+    "exportRedlinePdf": "In / Lưu dưới dạng PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Diff hợp nhất (.patch)",
+    "redlineDeleted": "Đã xóa",
+    "redlineAdded": "Đã thêm",
+    "printFailed": "Không thể mở hộp thoại in"
   }
 }

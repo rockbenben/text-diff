@@ -327,6 +327,14 @@
     "collapseInputs": "ซ่อนช่องป้อน",
     "expandInputs": "แก้ไขข้อความ",
     "clearSide": "ล้าง",
-    "dropFileHere": "วางไฟล์เพื่อโหลด"
+    "dropFileHere": "วางไฟล์เพื่อโหลด",
+    "viewRedline": "ติดตามการแก้ไข",
+    "exportRedlineHtml": "เอกสารแสดงการแก้ไข (.html)",
+    "exportRedlinePdf": "พิมพ์ / บันทึกเป็น PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "diff แบบรวม (.patch)",
+    "redlineDeleted": "ลบออก",
+    "redlineAdded": "เพิ่มใหม่",
+    "printFailed": "ไม่สามารถเปิดหน้าต่างพิมพ์ได้"
   }
 }

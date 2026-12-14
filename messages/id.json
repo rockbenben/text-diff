@@ -327,6 +327,14 @@
     "collapseInputs": "Sembunyikan input",
     "expandInputs": "Edit input",
     "clearSide": "Hapus",
-    "dropFileHere": "Jatuhkan file untuk memuat"
+    "dropFileHere": "Jatuhkan file untuk memuat",
+    "viewRedline": "Revisi",
+    "exportRedlineHtml": "Dokumen Redline (.html)",
+    "exportRedlinePdf": "Cetak / Simpan sebagai PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Diff terpadu (.patch)",
+    "redlineDeleted": "Dihapus",
+    "redlineAdded": "Ditambahkan",
+    "printFailed": "Tidak dapat membuka dialog cetak"
   }
 }

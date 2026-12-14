@@ -327,6 +327,14 @@
     "collapseInputs": "입력 접기",
     "expandInputs": "입력 편집",
     "clearSide": "지우기",
-    "dropFileHere": "놓아서 파일 불러오기"
+    "dropFileHere": "놓아서 파일 불러오기",
+    "viewRedline": "변경 추적",
+    "exportRedlineHtml": "변경 표시 HTML (.html)",
+    "exportRedlinePdf": "인쇄 / PDF로 저장",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "통합 diff (.patch)",
+    "redlineDeleted": "삭제",
+    "redlineAdded": "추가",
+    "printFailed": "인쇄 대화 상자를 열 수 없습니다"
   }
 }

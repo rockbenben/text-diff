@@ -306,7 +306,15 @@
     "collapseInputs": "收起输入",
     "expandInputs": "展开编辑",
     "clearSide": "清空",
-    "dropFileHere": "松开以载入文件"
+    "dropFileHere": "松开以载入文件",
+    "viewRedline": "修订",
+    "exportRedlineHtml": "红线文档 (.html)",
+    "exportRedlinePdf": "打印 / 另存为 PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "统一 diff (.patch)",
+    "redlineDeleted": "删除",
+    "redlineAdded": "新增",
+    "printFailed": "无法打开打印对话框"
   },
   "feedback": {
     "feedback1": "反馈与建议",

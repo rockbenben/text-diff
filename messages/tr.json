@@ -327,6 +327,14 @@
     "collapseInputs": "Girişleri gizle",
     "expandInputs": "Girişleri düzenle",
     "clearSide": "Temizle",
-    "dropFileHere": "Yüklemek için dosyayı bırakın"
+    "dropFileHere": "Yüklemek için dosyayı bırakın",
+    "viewRedline": "Düzeltme",
+    "exportRedlineHtml": "Değişiklik izleme (.html)",
+    "exportRedlinePdf": "Yazdır / PDF olarak kaydet",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Birleşik diff (.patch)",
+    "redlineDeleted": "Silindi",
+    "redlineAdded": "Eklendi",
+    "printFailed": "Yazdırma iletişim kutusu açılamadı"
   }
 }

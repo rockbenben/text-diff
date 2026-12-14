@@ -327,6 +327,14 @@
     "collapseInputs": "Bevitel elrejtése",
     "expandInputs": "Bevitel szerkesztése",
     "clearSide": "Törlés",
-    "dropFileHere": "Ejtse ide a fájlt a betöltéshez"
+    "dropFileHere": "Ejtse ide a fájlt a betöltéshez",
+    "viewRedline": "Korrektúra",
+    "exportRedlineHtml": "Korrektúra HTML (.html)",
+    "exportRedlinePdf": "Nyomtatás / Mentés PDF-ként",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Egyesített diff (.patch)",
+    "redlineDeleted": "Törölve",
+    "redlineAdded": "Hozzáadva",
+    "printFailed": "Nem sikerült megnyitni a nyomtatási párbeszédablakot"
   }
 }

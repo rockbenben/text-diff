@@ -327,6 +327,14 @@
     "collapseInputs": "Hide inputs",
     "expandInputs": "Edit inputs",
     "clearSide": "Clear",
-    "dropFileHere": "Drop file to load"
+    "dropFileHere": "Drop file to load",
+    "viewRedline": "Redline",
+    "exportRedlineHtml": "Redline HTML (.html)",
+    "exportRedlinePdf": "Print / Save as PDF",
+    "exportCriticMarkup": "CriticMarkup (.md)",
+    "exportPatch": "Unified diff (.patch)",
+    "redlineDeleted": "Deleted",
+    "redlineAdded": "Added",
+    "printFailed": "Unable to open print dialog"
   }
 }

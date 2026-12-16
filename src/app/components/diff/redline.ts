@@ -22,7 +22,6 @@ export interface RedlineExportMeta {
 const REDLINE_MAX_PAIR_LEN = 5000;
 
 let cachedSegmenter: Intl.Segmenter | null | undefined;
-let activePrintFrame: HTMLIFrameElement | null = null;
 
 function getWordSegmenter(): Intl.Segmenter | null {
   if (cachedSegmenter !== undefined) return cachedSegmenter;
@@ -377,45 +376,22 @@ ${bodyLines}
 </html>`;
 }
 
-/** Print redline HTML in a hidden iframe so the browser print dialog / Save as PDF opens cleanly. */
-export function printRedlineHtml(html: string): boolean {
-  if (typeof document === "undefined" || !document.body) return false;
+// A zero-sized hidden iframe can produce blank PDFs in WebKit and Firefox.
+// Keep the report open for manual printing if the browser suppresses the dialog.
+export async function printRedlineHtml(html: string): Promise<boolean> {
+  if (typeof window === "undefined") return false;
   try {
-    if (activePrintFrame) {
-      activePrintFrame.remove();
-      activePrintFrame = null;
-    }
-    const iframe = document.createElement("iframe");
-    iframe.setAttribute("aria-hidden", "true");
-    iframe.style.position = "fixed";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    iframe.style.visibility = "hidden";
-    activePrintFrame = iframe;
-
-    const cleanup = () => {
-      if (activePrintFrame === iframe) activePrintFrame = null;
-      iframe.remove();
-    };
-
-    iframe.onload = () => {
-      const win = iframe.contentWindow;
-      if (!win) {
-        cleanup();
-        return;
-      }
-      win.addEventListener("afterprint", cleanup, { once: true });
-      try {
-        win.focus();
-        win.print();
-      } catch {
-        cleanup();
-      }
-    };
-
-    document.body.appendChild(iframe);
-    iframe.srcdoc = html;
+    const report = window.open("", "_blank");
+    if (!report) return false;
+    report.opener = null;
+    const doc = report.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    await doc.fonts.ready;
+    if (report.closed || report.document !== doc) return false;
+    report.focus();
+    report.print();
     return true;
   } catch {
     return false;

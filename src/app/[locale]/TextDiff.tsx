@@ -336,10 +336,10 @@ const TextDiff = () => {
     void exportFile(html, `${getExportBaseName()}.redline.html`, "text/html;charset=utf-8", t("exportDone"));
   };
 
-  const exportRedlinePdf = () => {
+  const exportRedlinePdf = async () => {
     const html = buildHtmlReport();
     if (!html) return;
-    if (!printRedlineHtml(html)) {
+    if (!(await printRedlineHtml(html))) {
       message.error(t("printFailed"));
     }
   };

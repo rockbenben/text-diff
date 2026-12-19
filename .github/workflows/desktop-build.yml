@@ -80,6 +80,9 @@ jobs:
           yarn update-version
           yarn install --frozen-lockfile
 
+      - name: Run desktop updater regressions
+        run: yarn test:desktop
+
       # tauri-action v1（此前是 v0）。三处与本流水线有关的差别：
       #  * **`.app.tar.gz` 的文件名里带上版本号**，与其它安装包一致（本仓的
       #    releaseAssetNamePattern 本来就统一了命名，所以只是回到同一套）。

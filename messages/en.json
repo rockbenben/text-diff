@@ -1,5 +1,6 @@
 {
   "common": {
+    "exportFormat": "Export file format",
     "exportFolder": "Export folder",
     "exportFolderDefault": "Exports go to your default download folder.",
     "exportFolderBlocked": "The browser won't accept the Desktop, Documents, Downloads or user folder itself — pick a subfolder or any other folder.",

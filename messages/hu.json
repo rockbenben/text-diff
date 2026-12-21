@@ -319,7 +319,6 @@
     "copyB": "B másolása",
     "exportDiff": "Diff exportálása",
     "exportDiffTooltip": "Exportálás egységes diff formátumban (.patch) — használható git apply / kódellenőrző eszközökkel",
-    "exportDone": "A diff fájl exportálva",
     "similarityLabel": "Hasonlóság",
     "contextLinesLabel": "Kontextsorok",
     "formatLabel": "Összehasonlítás formátuma",

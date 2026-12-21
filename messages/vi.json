@@ -319,7 +319,6 @@
     "copyB": "Sao chép B",
     "exportDiff": "Xuất diff",
     "exportDiffTooltip": "Xuất dưới dạng diff hợp nhất (.patch) — dùng được với git apply / công cụ review",
-    "exportDone": "Đã xuất tệp diff",
     "similarityLabel": "Độ tương đồng",
     "contextLinesLabel": "Số dòng ngữ cảnh",
     "formatLabel": "Định dạng so sánh",

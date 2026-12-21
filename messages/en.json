@@ -319,7 +319,6 @@
     "copyB": "Copy B",
     "exportDiff": "Export diff",
     "exportDiffTooltip": "Export as a unified diff (.patch) — usable with git apply / review tools",
-    "exportDone": "Diff file exported",
     "similarityLabel": "Similarity",
     "contextLinesLabel": "Context lines",
     "formatLabel": "Comparison format",

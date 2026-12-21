@@ -319,7 +319,6 @@
     "copyB": "複製 B",
     "exportDiff": "匯出 diff",
     "exportDiffTooltip": "匯出為統一 diff（.patch），可用於 git apply / 程式碼審查",
-    "exportDone": "已匯出 diff 檔案",
     "similarityLabel": "相似度",
     "contextLinesLabel": "上下文行數",
     "formatLabel": "比對格式",

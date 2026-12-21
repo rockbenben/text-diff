@@ -319,7 +319,6 @@
     "copyB": "B কপি করুন",
     "exportDiff": "diff এক্সপোর্ট করুন",
     "exportDiffTooltip": "ইউনিফাইড diff (.patch) হিসেবে এক্সপোর্ট করুন — git apply / রিভিউ টুলে ব্যবহারযোগ্য",
-    "exportDone": "diff ফাইল এক্সপোর্ট হয়েছে",
     "similarityLabel": "সাদৃশ্য",
     "contextLinesLabel": "প্রসঙ্গ লাইন",
     "formatLabel": "তুলনার ফরম্যাট",

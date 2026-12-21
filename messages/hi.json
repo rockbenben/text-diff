@@ -319,7 +319,6 @@
     "copyB": "B कॉपी करें",
     "exportDiff": "diff निर्यात करें",
     "exportDiffTooltip": "यूनिफाइड diff (.patch) के रूप में निर्यात करें — git apply / समीक्षा टूल के साथ उपयोग योग्य",
-    "exportDone": "diff फ़ाइल निर्यात हो गई",
     "similarityLabel": "समानता",
     "contextLinesLabel": "संदर्भ पंक्तियाँ",
     "formatLabel": "तुलना प्रारूप",

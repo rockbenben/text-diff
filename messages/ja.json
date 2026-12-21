@@ -319,7 +319,6 @@
     "copyB": "B をコピー",
     "exportDiff": "diff を書き出す",
     "exportDiffTooltip": "統合 diff（.patch）としてエクスポート（git apply やレビューツールで利用可）",
-    "exportDone": "diff ファイルをエクスポートました",
     "similarityLabel": "類似度",
     "contextLinesLabel": "コンテキスト行数",
     "formatLabel": "比較形式",

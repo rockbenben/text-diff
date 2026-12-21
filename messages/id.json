@@ -319,7 +319,6 @@
     "copyB": "Salin B",
     "exportDiff": "Ekspor diff",
     "exportDiffTooltip": "Ekspor sebagai diff terpadu (.patch) — bisa dipakai dengan git apply / alat review",
-    "exportDone": "Berkas diff diekspor",
     "similarityLabel": "Kemiripan",
     "contextLinesLabel": "Baris konteks",
     "formatLabel": "Format perbandingan",

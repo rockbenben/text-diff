@@ -22,12 +22,13 @@ import {
 } from "@ant-design/icons";
 import { useTranslations } from "next-intl";
 import { createPatch } from "diff";
-import { decodeFileBytes, normalizeNewlines, getFileTypePresetConfig, splitFileName } from "@/app/utils";
+import { decodeFileBytes, normalizeNewlines, getFileTypePresetConfig } from "@/app/utils";
 import { useLocalStorage } from "@/app/hooks/useLocalStorage";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
 import { useFileExport } from "@/app/hooks/useFileExport";
 import { computeDiff, detectFormat, type DiffResult } from "@/app/components/diff/diffEngine";
 import { computeDiffAsync } from "@/app/components/diff/computeDiffAsync";
+import { getDiffExportNames } from "@/app/components/diff/exportNames";
 import type { FormatKind } from "@/app/components/diff/formats";
 import DiffPane, { type DiffPaneHandle, type DiffViewMode } from "@/app/components/diff/DiffPane";
 import { formatCriticMarkup, formatRedlineHtml, printRedlineHtml } from "@/app/components/diff/redline";
@@ -296,14 +297,14 @@ const TextDiff = () => {
 
   // Export the comparison as a standard unified diff (.patch) — pasteable into
   // `git apply`, review tools, etc. Header names fall back to A/B when typed in.
+  const exportNames = getDiffExportNames(a.filename, b.filename, view);
+
   const exportPatch = () => {
     // Export is an explicit user action — let it run to completion even on a large
     // raw diff (slow is acceptable when the user clicked it), rather than failing.
     const patch = createPatch(b.filename ?? "diff", a.text, b.text, a.filename ?? t("sideA"), b.filename ?? t("sideB"));
-    void exportFile(patch, (b.filename ?? "text") + ".patch", undefined, t("exportDone"));
+    void exportFile(patch, exportNames.patch);
   };
-
-  const getExportBaseName = () => (b.filename ? splitFileName(b.filename).nameWithoutExt : "text");
 
   const buildHtmlReport = () => {
     if (!result) return "";
@@ -326,20 +327,20 @@ const TextDiff = () => {
           statsSummary: t("stats", { count: mods + adds + dels, mods, adds, dels }),
         },
       },
-      { ignoreCase },
+      { ignoreCase, view, fold: diffOnly ? { context, label: (n) => t("foldHidden", { n }) } : undefined },
     );
   };
 
-  const exportRedlineHtml = () => {
+  const exportHtml = () => {
     const html = buildHtmlReport();
     if (!html) return;
-    void exportFile(html, `${getExportBaseName()}.redline.html`, "text/html;charset=utf-8", t("exportDone"));
+    void exportFile(html, exportNames.html, "text/html;charset=utf-8");
   };
 
-  const exportRedlinePdf = async () => {
+  const printCurrentView = async () => {
     const html = buildHtmlReport();
     if (!html) return;
-    if (!(await printRedlineHtml(html))) {
+    if (!(await printRedlineHtml(html, exportNames.printTitle))) {
       message.error(t("printFailed"));
     }
   };
@@ -347,12 +348,14 @@ const TextDiff = () => {
   const exportCriticMarkup = () => {
     if (!result) return;
     const md = formatCriticMarkup(result.rows, { ignoreCase });
-    void exportFile(md, `${getExportBaseName()}.redline.md`, "text/markdown;charset=utf-8", t("exportDone"));
+    void exportFile(md, exportNames.critic, "text/markdown;charset=utf-8");
   };
 
   const exportMenuItems: MenuProps["items"] = [
-    { key: "html", icon: <Html5Outlined aria-hidden />, label: t("exportRedlineHtml"), onClick: exportRedlineHtml },
-    { key: "pdf", icon: <FilePdfOutlined aria-hidden />, label: t("exportRedlinePdf"), onClick: exportRedlinePdf },
+    { key: "html", icon: <Html5Outlined aria-hidden />,
+      label: `HTML (.html) · ${t(view === "split" ? "viewSplit" : view === "unified" ? "viewUnified" : "viewRedline")}`,
+      onClick: exportHtml },
+    { key: "pdf", icon: <FilePdfOutlined aria-hidden />, label: t("exportRedlinePdf"), onClick: printCurrentView },
     { key: "critic", icon: <FileMarkdownOutlined aria-hidden />, label: t("exportCriticMarkup"), onClick: exportCriticMarkup },
     { type: "divider" },
     { key: "patch", icon: <FileTextOutlined aria-hidden />, label: t("exportPatch"), onClick: exportPatch },
@@ -703,8 +706,8 @@ const TextDiff = () => {
                   ]}
                 />
                 {navControls}
-                <Dropdown menu={{ items: exportMenuItems }} trigger={["click"]}>
-                  <Button size="small" icon={<DownloadOutlined aria-hidden />}>
+                <Dropdown menu={{ items: exportMenuItems }} trigger={["click"]} autoFocus>
+                  <Button size="small" aria-haspopup="menu" icon={<DownloadOutlined aria-hidden />}>
                     {t("exportDiff")}
                     <DownOutlined aria-hidden style={{ fontSize: 10 }} />
                   </Button>

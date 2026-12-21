@@ -319,7 +319,6 @@
     "copyB": "B'yi kopyala",
     "exportDiff": "Diff'i dışa aktar",
     "exportDiffTooltip": "Birleşik diff (.patch) olarak dışa aktar — git apply / inceleme araçlarıyla kullanılabilir",
-    "exportDone": "Diff dosyası dışa aktarıldı",
     "similarityLabel": "Benzerlik",
     "contextLinesLabel": "Bağlam satırları",
     "formatLabel": "Karşılaştırma biçimi",

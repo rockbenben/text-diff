@@ -319,7 +319,6 @@
     "copyB": "คัดลอก B",
     "exportDiff": "ส่งออก diff",
     "exportDiffTooltip": "ส่งออกเป็น diff แบบรวม (.patch) ใช้กับ git apply / เครื่องมือรีวิวได้",
-    "exportDone": "ส่งออกไฟล์ diff แล้ว",
     "similarityLabel": "ความคล้าย",
     "contextLinesLabel": "จำนวนบรรทัดบริบท",
     "formatLabel": "รูปแบบการเปรียบเทียบ",

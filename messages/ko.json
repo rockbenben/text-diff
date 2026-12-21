@@ -319,7 +319,6 @@
     "copyB": "B 복사",
     "exportDiff": "diff 내보내기",
     "exportDiffTooltip": "통합 diff(.patch)로 내보내기 — git apply / 리뷰 도구에서 사용 가능",
-    "exportDone": "diff 파일을 내보냈습니다",
     "similarityLabel": "유사도",
     "contextLinesLabel": "문맥 줄 수",
     "formatLabel": "비교 형식",

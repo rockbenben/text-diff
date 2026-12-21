@@ -34,7 +34,7 @@ Beyond that it compares two pieces of text or two files side by side, highlights
 - **Overview Ruler**: a thin track beside the diff marks every change as a colored tick — click to jump to that hunk
 - **Similarity Readout**: per-side line totals plus a line-level similarity percentage
 - **File & Encoding Support**: drag in files; encoding auto-detected (UTF-8, GBK, Big5, UTF-16LE) with manual override
-- **Export `.patch`**: download the comparison as a standard unified diff, pasteable into `git apply` or review tools
+- **Export** — share a marked-up HTML report, print or save a PDF, or download CriticMarkup (`.md`) or a unified diff (`.patch`).
 - **Fully Local**: runs entirely in your browser — large files stay private, nothing is uploaded
 
 ## How to Use
@@ -47,7 +47,7 @@ Beyond that it compares two pieces of text or two files side by side, highlights
    - Enable **char-level**, **ignore whitespace**, or **ignore case** as needed.
    - Override the detected **format** (plain / CSV / TSV / INI / JSON) if auto-detection guessed wrong.
 4. Navigate changes with the prev/next block buttons or the **overview ruler**.
-5. **Swap** the two sides, **Copy** either side, or **Export** the comparison as a `.patch` file.
+5. **Swap** the two sides, **Copy** either side, or open **Export** to choose a format.
 
 ## Comparison Modes
 
@@ -70,7 +70,7 @@ For very large inputs (beyond ~5000 lines per side) the O(n×m) line diff is gat
 
 **Does it understand JSON / CSV structure?** It aligns CSV/TSV rows and is INI key-aware. JSON is diffed as text (it surfaces formatting changes, not a semantic key-by-key diff) — a notice makes this explicit.
 
-**Can I export the result?** Yes — export a standard unified-diff `.patch`, which you can paste into `git apply`, code review tools, or attach to a ticket.
+**Which export format should I use?** **HTML and PDF** use the current side-by-side, inline or redline view, comparison options and unchanged-line context. HTML can be opened offline. **CriticMarkup** exports the full comparison with the current comparison options; **.patch** preserves the original A/B text for use with tools such as `git apply`. Export filenames use the name of B, then A, then `text-diff`.
 
 **Is anything uploaded?** No. The tool runs entirely in your browser — no servers, no uploads. Even large files stay private.
 

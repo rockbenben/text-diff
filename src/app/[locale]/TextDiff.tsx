@@ -99,6 +99,7 @@ const TextDiff = () => {
   const [context, setContext] = useLocalStorage("text-diff-context", 1);
   const [view, setView] = useLocalStorage<DiffViewMode>("text-diff-view", "split");
   const [hunkIdx, setHunkIdx] = useState(0);
+  const [expandedFolds, setExpandedFolds] = useState<Set<number>>(() => new Set());
   const [forceCompute, setForceCompute] = useState(false); // user opted into a full diff after a timeout
   const [maximized, setMaximized] = useState(false); // fullscreen the diff for large-screen comparison
   const [inputsCollapsed, setInputsCollapsed] = useState(false);
@@ -206,6 +207,7 @@ const TextDiff = () => {
   if (prevResult !== result) {
     setPrevResult(result);
     setHunkIdx(0);
+    setExpandedFolds(new Set());
   }
 
   const loadFile = (side: "a" | "b", file: File) => {
@@ -327,7 +329,7 @@ const TextDiff = () => {
           statsSummary: t("stats", { count: mods + adds + dels, mods, adds, dels }),
         },
       },
-      { ignoreCase, view, fold: diffOnly ? { context, label: (n) => t("foldHidden", { n }) } : undefined },
+      { ignoreCase, view, fold: diffOnly ? { context, expanded: expandedFolds, label: (n) => t("foldHidden", { n }) } : undefined },
     );
   };
 
@@ -745,6 +747,8 @@ const TextDiff = () => {
               onSelectHunk={gotoHunk}
               onPickHunk={selectHunk}
               maximized={maximized}
+              expanded={expandedFolds}
+              onExpand={(key) => setExpandedFolds((prev) => new Set(prev).add(key))}
               embedded
             />
           </div>

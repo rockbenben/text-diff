@@ -7,6 +7,7 @@ import { useFileDrop } from "@/app/hooks/useFileDrop";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, App, Button, Dropdown, Segmented, Select, Space, Spin, Tooltip, Typography, Upload, type MenuProps } from "antd";
 import {
+  BgColorsOutlined,
   ClearOutlined,
   CloseOutlined,
   CopyOutlined,
@@ -39,6 +40,7 @@ import { getDiffExportNames } from "@/app/components/diff/exportNames";
 import { resolveFormat, type FormatKind } from "@/app/components/diff/formats";
 import DiffPane, { type DiffPaneHandle, type DiffViewMode } from "@/app/components/diff/DiffPane";
 import { closeEmptyPrintWindow, openPrintWindow, printRedlineHtml } from "@/app/components/diff/redline";
+import { normalizeSyntaxTheme, syntaxThemeNames, syntaxThemeStyle } from "@/app/components/diff/syntaxThemes";
 import type { DiffHighlightLines } from "@/app/components/diff/syntaxTypes";
 import FirstDiffBanner from "./FirstDiffBanner";
 import { previewDiff } from "@/app/components/diff/linePreview";
@@ -53,6 +55,7 @@ import {
 } from "./syntaxHighlight";
 import styles from "./textDiff.module.css";
 
+const THEME_OPTIONS = syntaxThemeNames.map(value => ({ value, label: value }));
 const ENCODINGS = ["utf-8", "gbk", "big5", "utf-16le"] as const;
 const FORMATS: FormatKind[] = ["plain", "csv", "tsv", "ini", "json"];
 
@@ -98,6 +101,9 @@ const TextDiff = () => {
   const [b, setB] = useState<SideState>(emptySide);
   const [formatOverride, setFormatOverride] = useLocalStorage<FormatKind | "auto">("text-diff-format", "auto");
   const [highlightOverrideRaw, setHighlightOverride] = useLocalStorage<HighlightSelection>("text-diff-highlight", "auto");
+  const [storedTheme, setSyntaxTheme] = useLocalStorage("text-diff-syntax-theme", "Diff");
+  const syntaxTheme = normalizeSyntaxTheme(storedTheme);
+  const previewThemeOnActive = useRef(false);
   const highlightOverride: HighlightSelection =
     highlightOverrideRaw === "auto" || highlightOverrideRaw === "none" || isSyntaxLanguage(highlightOverrideRaw)
       ? highlightOverrideRaw
@@ -239,9 +245,9 @@ const TextDiff = () => {
 
   // Guard async exports against stale closures if inputs or highlight selection change mid-flight.
   const exportContext = useMemo(() => ({
-    aText, bText, highlightLang: effectiveHighlightLang, result, view, diffOnly, context, expandedFolds, ignoreCase,
+    aText, bText, highlightLang: effectiveHighlightLang, syntaxTheme, result, view, diffOnly, context, expandedFolds, ignoreCase,
     filenameA: a.filename, filenameB: b.filename,
-  }), [aText, bText, effectiveHighlightLang, result, view, diffOnly, context, expandedFolds, ignoreCase, a.filename, b.filename]);
+  }), [aText, bText, effectiveHighlightLang, syntaxTheme, result, view, diffOnly, context, expandedFolds, ignoreCase, a.filename, b.filename]);
   const latestExportContext = useRef<typeof exportContext | null>(exportContext);
   useEffect(() => {
     latestExportContext.current = exportContext;
@@ -400,9 +406,11 @@ const TextDiff = () => {
         bLabel,
         lang,
         dir,
+        syntaxTheme,
         labels: {
           deleted: t("redlineDeleted"),
           added: t("redlineAdded"),
+          theme: `${t("highlightLabel")} · ${tCommon("toggleTheme")}`,
           statsSummary: t("stats", { count: mods + adds + dels, mods, adds, dels }),
         },
       },
@@ -451,6 +459,28 @@ const TextDiff = () => {
     setHunkIdx(clamped);
     paneRef.current?.scrollToHunk(result.hunks[clamped].start);
   };
+
+  // Keyboard shortcuts for hunk navigation (F7 / Shift+F7, Alt+ArrowDown / Alt+ArrowUp)
+  // while a diff result is active, without interfering with Select dropdowns or text editing.
+  const hunkNavRef = useRef({ count: 0, idx: 0, goto: gotoHunk });
+  useEffect(() => {
+    hunkNavRef.current = { count: result?.hunks.length ?? 0, idx: hunkIdx, goto: gotoHunk };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || hunkNavRef.current.count === 0) return;
+      if (e.target instanceof Element && e.target.getAttribute("role") === "combobox" && e.target.getAttribute("aria-expanded") === "true") return;
+      if (e.key === "F7" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        hunkNavRef.current.goto(hunkNavRef.current.idx + (e.shiftKey ? -1 : 1));
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        hunkNavRef.current.goto(hunkNavRef.current.idx + (e.key === "ArrowDown" ? 1 : -1));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Row-click select: make that block current WITHOUT scroll-centering — the row
   // the user clicked is already in view, so jumping it to center would be jarring.
@@ -588,7 +618,7 @@ const TextDiff = () => {
       {compare && (
         <span className={styles.metric}>
           <span className={styles.metricLabel}>{t("similarityLabel")}</span>
-          <span className={styles.metricBig} style={{ color: compare.similarity === 100 ? "var(--td-add)" : "var(--td-text)" }}>
+          <span className={styles.metricBig} style={{ color: compare.similarity === 100 ? "var(--td-add-text)" : "var(--td-text)" }}>
             {compare.similarity}%
           </span>
         </span>
@@ -613,11 +643,14 @@ const TextDiff = () => {
 
   const navControls = result && (
     <Space.Compact size="small">
-      <Button icon={<UpOutlined aria-hidden />} title={t("prev")} aria-label={t("prev")} onClick={() => gotoHunk(hunkIdx - 1)} disabled={!result.hunks.length} />
-      <Button style={{ pointerEvents: "none", fontFamily: "var(--td-mono)" }}>
+      <Button icon={<UpOutlined aria-hidden />} title={`${t("prev")} (Alt+↑ / Shift+F7)`} aria-label={t("prev")} onClick={() => gotoHunk(hunkIdx - 1)} disabled={!result.hunks.length} />
+      <Button
+        disabled={!result.hunks.length}
+        onClick={() => gotoHunk(hunkIdx)}
+        style={{ fontFamily: "var(--td-mono)" }}>
         {result.hunks.length ? t("blockNav", { i: hunkIdx + 1, n: result.hunks.length }) : "0 / 0"}
       </Button>
-      <Button icon={<DownOutlined aria-hidden />} title={t("next")} aria-label={t("next")} onClick={() => gotoHunk(hunkIdx + 1)} disabled={!result.hunks.length} />
+      <Button icon={<DownOutlined aria-hidden />} title={`${t("next")} (Alt+↓ / F7)`} aria-label={t("next")} onClick={() => gotoHunk(hunkIdx + 1)} disabled={!result.hunks.length} />
     </Space.Compact>
   );
 
@@ -687,6 +720,40 @@ const TextDiff = () => {
           options={highlightOptions}
         />
 
+        {effectiveHighlightLang && (
+          <Select<string>
+            size="small"
+            style={{ minWidth: 148 }}
+            prefix={<BgColorsOutlined aria-hidden />}
+            title={`${t("highlightLabel")} · ${tCommon("toggleTheme")}`}
+            aria-label={`${t("highlightLabel")} · ${tCommon("toggleTheme")}`}
+            value={syntaxTheme}
+            options={THEME_OPTIONS}
+            onChange={setSyntaxTheme}
+            onInputKeyDown={(event) => {
+              if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+              if (event.altKey || event.ctrlKey || event.metaKey) return;
+              event.preventDefault();
+              if (event.currentTarget.getAttribute("aria-expanded") === "true") {
+                previewThemeOnActive.current = true;
+              } else {
+                // A closed Select does not move the active option on the first arrow.
+                const step = event.key === "ArrowDown" ? 1 : -1;
+                const count = syntaxThemeNames.length;
+                setSyntaxTheme(syntaxThemeNames[(syntaxThemeNames.indexOf(syntaxTheme) + step + count) % count]);
+              }
+            }}
+            onActive={(value) => {
+              // Ant Design also activates options on hover and when opening.
+              if (!previewThemeOnActive.current) return;
+              previewThemeOnActive.current = false;
+              if (value) setSyntaxTheme(value);
+            }}
+          />
+        )}
+
+        <span className={styles.optionDivider} aria-hidden />
+
         <span className={styles.optionCluster}>
           <button
             type="button"
@@ -707,6 +774,8 @@ const TextDiff = () => {
             />
           </Tooltip>
         </span>
+
+        <span className={styles.optionDivider} aria-hidden />
 
         <button
           type="button"
@@ -734,7 +803,7 @@ const TextDiff = () => {
         </button>
       </div>
 
-      {!maximized && (
+      {!maximized && !showCollapsedBar && (
         <Button size="small" type="text" danger icon={<ClearOutlined aria-hidden />} onClick={clearAll}>
           {t("clearBoth")}
         </Button>
@@ -906,6 +975,7 @@ const TextDiff = () => {
               expanded={expandedFolds}
               onExpand={(key) => setExpandedFolds((prev) => new Set(prev).add(key))}
               highlight={activeHighlight}
+              syntaxStyle={activeHighlight ? syntaxThemeStyle(syntaxTheme) : undefined}
               embedded
             />
           </div>

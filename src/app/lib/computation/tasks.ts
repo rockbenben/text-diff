@@ -1,5 +1,7 @@
 // Keep each tool in its own lazy chunk. The main bundle only imports the types here.
 export const loaders = {
+  diff: () => import("../../components/diff/diffWorker"),
+  diffExport: () => import("../../components/diff/exportTask"),
   readFile: () => import("./readFileTask"),
 };
 

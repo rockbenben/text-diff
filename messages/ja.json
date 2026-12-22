@@ -340,6 +340,10 @@
     "exportPatch": "統合 diff (.patch)",
     "redlineDeleted": "削除",
     "redlineAdded": "追加",
-    "printFailed": "印刷ダイアログを開けませんでした"
+    "printFailed": "印刷ダイアログを開けませんでした",
+    "highlightLabel": "シンタックスハイライト",
+    "highlightAuto": "自動",
+    "highlightNone": "なし（プレーンテキスト）",
+    "highlightNoneShort": "なし"
   }
 }

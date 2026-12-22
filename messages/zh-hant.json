@@ -340,6 +340,10 @@
     "exportPatch": "統一 diff (.patch)",
     "redlineDeleted": "刪除",
     "redlineAdded": "新增",
-    "printFailed": "無法開啟列印對話方塊"
+    "printFailed": "無法開啟列印對話方塊",
+    "highlightLabel": "語法醒目提示",
+    "highlightAuto": "自動",
+    "highlightNone": "無（純文字）",
+    "highlightNoneShort": "無"
   }
 }

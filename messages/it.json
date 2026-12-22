@@ -340,6 +340,10 @@
     "exportPatch": "Diff unificato (.patch)",
     "redlineDeleted": "Eliminato",
     "redlineAdded": "Aggiunto",
-    "printFailed": "Impossibile aprire la finestra di stampa"
+    "printFailed": "Impossibile aprire la finestra di stampa",
+    "highlightLabel": "Evidenziazione",
+    "highlightAuto": "Auto",
+    "highlightNone": "Nessuna (testo semplice)",
+    "highlightNoneShort": "Nessuna"
   }
 }

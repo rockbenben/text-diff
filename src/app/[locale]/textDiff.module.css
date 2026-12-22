@@ -158,6 +158,8 @@
 }
 
 /* Line-numbered editor body */
+.preview { padding: 4px 12px 8px; }
+.preview textarea { font-family: var(--td-mono); }
 .editor { display: flex; align-items: stretch; overflow: hidden; }
 .gutter { flex: 0 0 auto; overflow: hidden; position: relative; background: var(--td-bg-subtle); border-inline-end: 1px solid var(--td-border-2); }
 .gutterInner { position: relative; will-change: transform; }

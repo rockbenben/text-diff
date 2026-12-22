@@ -340,6 +340,10 @@
     "exportPatch": "Diff hợp nhất (.patch)",
     "redlineDeleted": "Đã xóa",
     "redlineAdded": "Đã thêm",
-    "printFailed": "Không thể mở hộp thoại in"
+    "printFailed": "Không thể mở hộp thoại in",
+    "highlightLabel": "Tô sáng cú pháp",
+    "highlightAuto": "Tự động",
+    "highlightNone": "Không (văn bản thuần)",
+    "highlightNoneShort": "Không"
   }
 }

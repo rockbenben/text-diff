@@ -340,6 +340,10 @@
     "exportPatch": "Egyesített diff (.patch)",
     "redlineDeleted": "Törölve",
     "redlineAdded": "Hozzáadva",
-    "printFailed": "Nem sikerült megnyitni a nyomtatási párbeszédablakot"
+    "printFailed": "Nem sikerült megnyitni a nyomtatási párbeszédablakot",
+    "highlightLabel": "Kiemelés",
+    "highlightAuto": "Automatikus",
+    "highlightNone": "Nincs (egyszerű szöveg)",
+    "highlightNoneShort": "Nincs"
   }
 }

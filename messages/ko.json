@@ -340,6 +340,10 @@
     "exportPatch": "통합 diff (.patch)",
     "redlineDeleted": "삭제",
     "redlineAdded": "추가",
-    "printFailed": "인쇄 대화 상자를 열 수 없습니다"
+    "printFailed": "인쇄 대화 상자를 열 수 없습니다",
+    "highlightLabel": "구문 강조",
+    "highlightAuto": "자동",
+    "highlightNone": "없음 (일반 텍스트)",
+    "highlightNoneShort": "없음"
   }
 }

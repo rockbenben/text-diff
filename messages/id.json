@@ -340,6 +340,10 @@
     "exportPatch": "Diff terpadu (.patch)",
     "redlineDeleted": "Dihapus",
     "redlineAdded": "Ditambahkan",
-    "printFailed": "Tidak dapat membuka dialog cetak"
+    "printFailed": "Tidak dapat membuka dialog cetak",
+    "highlightLabel": "Sorotan sintaks",
+    "highlightAuto": "Otomatis",
+    "highlightNone": "Tidak ada (teks biasa)",
+    "highlightNoneShort": "Tidak ada"
   }
 }

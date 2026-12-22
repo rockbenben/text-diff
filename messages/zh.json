@@ -319,7 +319,11 @@
     "exportPatch": "统一 diff (.patch)",
     "redlineDeleted": "删除",
     "redlineAdded": "新增",
-    "printFailed": "无法打开打印对话框"
+    "printFailed": "无法打开打印对话框",
+    "highlightLabel": "语法高亮",
+    "highlightAuto": "自动",
+    "highlightNone": "无（纯文本）",
+    "highlightNoneShort": "无"
   },
   "feedback": {
     "feedback1": "反馈与建议",

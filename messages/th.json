@@ -340,6 +340,10 @@
     "exportPatch": "diff แบบรวม (.patch)",
     "redlineDeleted": "ลบออก",
     "redlineAdded": "เพิ่มใหม่",
-    "printFailed": "ไม่สามารถเปิดหน้าต่างพิมพ์ได้"
+    "printFailed": "ไม่สามารถเปิดหน้าต่างพิมพ์ได้",
+    "highlightLabel": "ไฮไลต์ไวยากรณ์",
+    "highlightAuto": "อัตโนมัติ",
+    "highlightNone": "ไม่มี (ข้อความทั่วไป)",
+    "highlightNoneShort": "ไม่มี"
   }
 }

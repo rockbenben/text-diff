@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { MAX_GUTTER_LINES } from "@/app/lib/largeTextPolicy";
+import { interceptLargePaste } from "@/app/components/PreviewTextArea";
 import styles from "./textDiff.module.css";
 
 // Editor metrics shared by the textarea AND the hidden mirror used to measure
@@ -10,13 +12,7 @@ const LINE_HEIGHT = 20;
 const FONT_SIZE = 14;
 const PAD_Y = 8;
 
-// The gutter builds one number + one mirror <div> per logical line. These are
-// created IMPERATIVELY (raw DOM in an effect), not via React's render — at 20k
-// lines raw DOM costs ~0.45s while letting React reconcile 40k nodes costs
-// ~2.3s. ~50k lands around ~1s, which we accept; above this cap we drop the
-// gutter (plain textarea) as a memory + responsiveness guard. The result pane
-// keeps line numbers so context isn't lost.
-const MAX_GUTTER_LINES = 50000;
+// Each line creates two DOM nodes. Drop the mirror before switching to preview.
 const ZWSP = "​"; // gives an empty line's mirror div a full line-box height
 
 interface CodeInputProps {
@@ -139,6 +135,7 @@ const CodeInput = ({ value, onChange, placeholder, ariaLabel, minRows = 6, maxRo
           // textarea — see the .codeArea rule, which pairs it with an alignment
           // pin so a right-to-left line can't slide off its own line number.
           value={value}
+          onPaste={(event) => interceptLargePaste(event, onChange)}
           onChange={(e) => onChange(e.target.value)}
           onScroll={syncScroll}
           onDragOver={onDragOver}

@@ -340,6 +340,10 @@
     "exportPatch": "Birleşik diff (.patch)",
     "redlineDeleted": "Silindi",
     "redlineAdded": "Eklendi",
-    "printFailed": "Yazdırma iletişim kutusu açılamadı"
+    "printFailed": "Yazdırma iletişim kutusu açılamadı",
+    "highlightLabel": "Vurgulama",
+    "highlightAuto": "Otomatik",
+    "highlightNone": "Yok (düz metin)",
+    "highlightNoneShort": "Yok"
   }
 }

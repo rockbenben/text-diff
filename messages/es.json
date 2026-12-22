@@ -340,6 +340,10 @@
     "exportPatch": "Diff unificado (.patch)",
     "redlineDeleted": "Eliminado",
     "redlineAdded": "Añadido",
-    "printFailed": "No se pudo abrir el diálogo de impresión"
+    "printFailed": "No se pudo abrir el diálogo de impresión",
+    "highlightLabel": "Resaltado",
+    "highlightAuto": "Auto",
+    "highlightNone": "Ninguno (texto plano)",
+    "highlightNoneShort": "Ninguno"
   }
 }

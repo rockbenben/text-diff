@@ -340,6 +340,10 @@
     "exportPatch": "Единый diff (.patch)",
     "redlineDeleted": "Удалено",
     "redlineAdded": "Добавлено",
-    "printFailed": "Не удалось открыть диалог печати"
+    "printFailed": "Не удалось открыть диалог печати",
+    "highlightLabel": "Подсветка",
+    "highlightAuto": "Авто",
+    "highlightNone": "Нет (обычный текст)",
+    "highlightNoneShort": "Нет"
   }
 }

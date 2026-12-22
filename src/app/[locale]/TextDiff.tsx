@@ -1,7 +1,10 @@
 "use client";
 
+import SourceArea from "@/app/components/SourceArea";
+import { shouldDiffInWorker, textBytes } from "@/app/lib/largeTextPolicy";
+import { useDeferredTextStats } from "@/app/hooks/useTextStats";
 import { useFileDrop } from "@/app/hooks/useFileDrop";
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, App, Button, Dropdown, Segmented, Select, Space, Spin, Tooltip, Typography, Upload, type MenuProps } from "antd";
 import {
   ClearOutlined,
@@ -21,34 +24,38 @@ import {
   UpOutlined,
 } from "@ant-design/icons";
 import { useTranslations } from "next-intl";
-import { createPatch } from "diff";
-import { decodeFileBytes, normalizeNewlines, getFileTypePresetConfig } from "@/app/utils";
+import { useTaskRunner } from "@/app/hooks/useComputation";
+import { TaskRunner } from "@/app/lib/computation/runner";
+import { runWithLocalFallback } from "@/app/lib/computation/workerChannel";
+import { formatDiffExport, run as buildReport, type DiffExport, type Report } from "@/app/components/diff/exportTask";
+import { FileDecodeError, readTextFile } from "@/app/utils/readTextFile";
+import { getFileTypePresetConfig } from "@/app/utils";
 import { useLocalStorage } from "@/app/hooks/useLocalStorage";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
 import { useFileExport } from "@/app/hooks/useFileExport";
-import { computeDiff, detectFormat, type DiffResult } from "@/app/components/diff/diffEngine";
+import { computeDiff, type DiffResult } from "@/app/components/diff/diffEngine";
 import { computeDiffAsync } from "@/app/components/diff/computeDiffAsync";
 import { getDiffExportNames } from "@/app/components/diff/exportNames";
-import type { FormatKind } from "@/app/components/diff/formats";
+import { resolveFormat, type FormatKind } from "@/app/components/diff/formats";
 import DiffPane, { type DiffPaneHandle, type DiffViewMode } from "@/app/components/diff/DiffPane";
-import { formatCriticMarkup, formatRedlineHtml, printRedlineHtml } from "@/app/components/diff/redline";
+import { closeEmptyPrintWindow, openPrintWindow, printRedlineHtml } from "@/app/components/diff/redline";
+import type { DiffHighlightLines } from "@/app/components/diff/syntaxTypes";
 import FirstDiffBanner from "./FirstDiffBanner";
+import { previewDiff } from "@/app/components/diff/linePreview";
 import CodeInput from "./CodeInput";
+import {
+  SYNTAX_LANGUAGES,
+  detectHighlightLanguage,
+  highlightDiffTexts,
+  isSyntaxLanguage,
+  type HighlightSelection,
+  type SyntaxLanguage,
+} from "./syntaxHighlight";
 import styles from "./textDiff.module.css";
 
 const ENCODINGS = ["utf-8", "gbk", "big5", "utf-16le"] as const;
 const FORMATS: FormatKind[] = ["plain", "csv", "tsv", "ini", "json"];
-const SYNC_DIFF_CHAR_LIMIT = 10_000;
 
-interface DiffRequestKey {
-  aText: string;
-  bText: string;
-  format: FormatKind;
-  ignoreWhitespace: boolean;
-  ignoreCase: boolean;
-  charLevel: boolean;
-  force: boolean;
-}
 // Shared richText preset (single source of truth in fileTypes.ts) + the text/*
 // MIME wildcard so any text file passes the OS dialog's default filter (user can
 // still switch to "all files").
@@ -78,10 +85,8 @@ const SAMPLE_B = [
   "109,audit-stream,eu-west,1500,active",
 ].join("\n");
 
-interface SideState { text: string; bytes: ArrayBuffer | null; filename: string | null; encoding: string; }
-const emptySide: SideState = { text: "", bytes: null, filename: null, encoding: "utf-8" };
-
-const countLines = (s: string) => (s === "" ? 0 : s.split("\n").length);
+interface SideState { documentId?: symbol; text: string; file: File | null; filename: string | null; encoding: string; }
+const emptySide: SideState = { text: "", file: null, filename: null, encoding: "utf-8" };
 
 const TextDiff = () => {
   const t = useTranslations("TextDiff");
@@ -92,6 +97,11 @@ const TextDiff = () => {
   const [a, setA] = useState<SideState>(emptySide);
   const [b, setB] = useState<SideState>(emptySide);
   const [formatOverride, setFormatOverride] = useLocalStorage<FormatKind | "auto">("text-diff-format", "auto");
+  const [highlightOverrideRaw, setHighlightOverride] = useLocalStorage<HighlightSelection>("text-diff-highlight", "auto");
+  const highlightOverride: HighlightSelection =
+    highlightOverrideRaw === "auto" || highlightOverrideRaw === "none" || isSyntaxLanguage(highlightOverrideRaw)
+      ? highlightOverrideRaw
+      : "auto";
   const [ignoreWhitespace, setIgnoreWhitespace] = useLocalStorage("text-diff-ignoreWhitespace", false);
   const [ignoreCase, setIgnoreCase] = useLocalStorage("text-diff-ignoreCase", false);
   const [charLevel, setCharLevel] = useLocalStorage("text-diff-charLevel", true);
@@ -100,29 +110,36 @@ const TextDiff = () => {
   const [view, setView] = useLocalStorage<DiffViewMode>("text-diff-view", "split");
   const [hunkIdx, setHunkIdx] = useState(0);
   const [expandedFolds, setExpandedFolds] = useState<Set<number>>(() => new Set());
-  const [forceCompute, setForceCompute] = useState(false); // user opted into a full diff after a timeout
+  const diffRunner = useTaskRunner();
+  const [attempt, setAttempt] = useState(0);
   const [maximized, setMaximized] = useState(false); // fullscreen the diff for large-screen comparison
   const [inputsCollapsed, setInputsCollapsed] = useState(false);
   const { copyToClipboard } = useCopyToClipboard();
 
   const paneRef = useRef<DiffPaneHandle>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  // Per-side load sequence: a file decode is async (jschardet lazy-load), so a
-  // stale onload could otherwise clobber text the user typed (or a newer file)
-  // while it was decoding. Any mutation bumps the side's seq to supersede it.
-  const loadSeq = useRef<{ a: number; b: number }>({ a: 0, b: 0 });
+  // Cancel only the affected side when a file is replaced or edited.
+  const reads = useRef<{ a?: AbortController; b?: AbortController }>({});
+  useEffect(() => {
+    const active = reads.current;
+    return () => { active.a?.abort(); active.b?.abort(); };
+  }, []);
 
-  // useDeferredValue keeps typing responsive: the textarea updates immediately,
+  // useDeferredTextStats keeps typing responsive: the textarea updates immediately,
   // then the heavy diff recomputes at lower priority and is abandoned if the
   // user keeps typing — no per-keystroke O(n×m) jank.
-  const aText = useDeferredValue(a.text);
-  const bText = useDeferredValue(b.text);
+  const { deferredText: aText, stats: aStats } = useDeferredTextStats(a.text);
+  const { deferredText: bText, stats: bStats } = useDeferredTextStats(b.text);
+  const { totalLines: aLines } = aStats;
+  const { totalLines: bLines } = bStats;
   const bothPresent = aText.trim() !== "" && bText.trim() !== "";
-  const hasAnyContent = Boolean(a.text || b.text || a.bytes || b.bytes);
+  const hasAnyContent = Boolean(a.text || b.text || a.file || b.file);
 
-  const format: FormatKind = useMemo(
-    () => (formatOverride !== "auto" ? formatOverride : detectFormat(a.filename ?? b.filename, aText || bText)),
-    [formatOverride, a.filename, b.filename, aText, bText],
+  const filename = a.filename ?? b.filename;
+  const sampleText = aText || bText;
+  const { format, delimiter } = useMemo(
+    () => resolveFormat(filename, sampleText, formatOverride),
+    [filename, sampleText, formatOverride],
   );
 
   // Any content change re-arms the timeout guard: a forced full compare applies
@@ -133,72 +150,103 @@ const TextDiff = () => {
   const inputsChanged = prevInputs.a !== aText || prevInputs.b !== bText;
   if (inputsChanged) {
     setPrevInputs({ a: aText, b: bText });
-    setForceCompute(false);
+    setAttempt(0);
   }
-  // Apply the reset THIS render: `forceCompute` state lags by one render, so
-  // without this an edit after a force would run one full (slow) compare before
-  // the timeout guard re-arms on the next render.
-  const effectiveForce = forceCompute && !inputsChanged;
+  // Every retry needs its own request identity, even after a forced diff fails.
+  const retry = inputsChanged ? 0 : attempt;
 
   // Keep small diffs synchronous for instant keystroke feedback; offload large
   // inputs and forced full compares to the Web Worker so the main thread stays responsive.
-  const shouldComputeAsync = bothPresent && (effectiveForce || aText.length + bText.length > SYNC_DIFF_CHAR_LIMIT);
-  const [asyncDiff, setAsyncDiff] = useState<{ key: DiffRequestKey; result: DiffResult } | null>(null);
+  const shouldComputeAsync = bothPresent && (retry > 0 || shouldDiffInWorker(aText, bText));
+  // The request is also the identity of its result. Both paths use the same
+  // options, including the separator selected by automatic detection.
+  const request = useMemo(() => ({
+    aText, bText, retry,
+    options: { format, delimiter, ignoreWhitespace, ignoreCase, charLevel },
+  }), [aText, bText, retry, format, delimiter, ignoreWhitespace, ignoreCase, charLevel]);
+  const [asyncDiff, setAsyncDiff] = useState<{ key: typeof request; result: DiffResult } | null>(null);
 
   const syncComputed = useMemo(
-    () =>
-      bothPresent && !shouldComputeAsync
-        ? computeDiff(aText, bText, { format, ignoreWhitespace, ignoreCase, charLevel }, false)
-        : null,
-    [bothPresent, shouldComputeAsync, aText, bText, format, ignoreWhitespace, ignoreCase, charLevel],
+    () => bothPresent && !shouldComputeAsync
+      ? computeDiff(request.aText, request.bText, request.options)
+      : null,
+    [bothPresent, shouldComputeAsync, request],
   );
 
   useEffect(() => {
-    if (!shouldComputeAsync) return;
+    if (!shouldComputeAsync) {
+      diffRunner.dispose();
+      return;
+    }
     const controller = new AbortController();
-    const requestKey: DiffRequestKey = {
-      aText,
-      bText,
-      format,
-      ignoreWhitespace,
-      ignoreCase,
-      charLevel,
-      force: effectiveForce,
-    };
-    void computeDiffAsync(
-      aText,
-      bText,
-      { format, ignoreWhitespace, ignoreCase, charLevel },
-      controller.signal,
-      effectiveForce,
-    ).then(
+    void computeDiffAsync(request.aText, request.bText, request.options, controller.signal, request.retry > 0, diffRunner).then(
       (nextResult) => {
-        if (!controller.signal.aborted) {
-          setAsyncDiff({ key: requestKey, result: nextResult });
-        }
+        if (!controller.signal.aborted) setAsyncDiff({ key: request, result: nextResult });
       },
       () => undefined,
     );
     return () => controller.abort();
-  }, [shouldComputeAsync, aText, bText, format, ignoreWhitespace, ignoreCase, charLevel, effectiveForce]);
+  }, [shouldComputeAsync, request, diffRunner]);
 
-  const asyncMatches = Boolean(
-    asyncDiff &&
-      asyncDiff.key.aText === aText &&
-      asyncDiff.key.bText === bText &&
-      asyncDiff.key.format === format &&
-      asyncDiff.key.ignoreWhitespace === ignoreWhitespace &&
-      asyncDiff.key.ignoreCase === ignoreCase &&
-      asyncDiff.key.charLevel === charLevel &&
-      asyncDiff.key.force === effectiveForce,
-  );
-  const computed = !bothPresent ? null : shouldComputeAsync ? (asyncMatches ? asyncDiff!.result : null) : syncComputed;
+  if (asyncDiff && asyncDiff.key !== request) setAsyncDiff(null);
+  const asyncMatches = asyncDiff?.key === request;
+  const computed = !bothPresent ? null : shouldComputeAsync ? (asyncMatches ? asyncDiff.result : null) : syncComputed;
   const isComputing = shouldComputeAsync && !asyncMatches;
   // On timeout show only the warning — no diff. `result` is null'd so every diff
   // surface (banner, toolbar, readout, pane) skips, leaving the warning + force.
   const aborted = !!computed?.aborted;
   const result = aborted ? null : computed;
+  const preview = useMemo(() => result && previewDiff(result, request.options), [result, request]);
   const showCollapsedBar = inputsCollapsed && !!result;
+
+  const autoHighlightLang: SyntaxLanguage | null = useMemo(
+    () => detectHighlightLanguage(a.filename, b.filename, format),
+    [a.filename, b.filename, format],
+  );
+  const effectiveHighlightLang: SyntaxLanguage | null =
+    highlightOverride === "none"
+      ? null
+      : highlightOverride === "auto"
+        ? autoHighlightLang
+        : highlightOverride;
+
+  // Lazy-load and tokenize syntax highlights only when a language is active (auto-matched or selected).
+  const [highlightState, setHighlightState] = useState<{
+    key: { aText: string; bText: string; language: SyntaxLanguage };
+    data: DiffHighlightLines | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!result || !effectiveHighlightLang) return;
+    const controller = new AbortController();
+    void highlightDiffTexts(aText, bText, effectiveHighlightLang, controller.signal).then((data) => {
+      if (!controller.signal.aborted) {
+        setHighlightState({ key: { aText, bText, language: effectiveHighlightLang }, data });
+      }
+    });
+    return () => controller.abort();
+  }, [result, aText, bText, effectiveHighlightLang]);
+
+  const highlightMatches = Boolean(
+    effectiveHighlightLang &&
+      highlightState &&
+      highlightState.key.aText === aText &&
+      highlightState.key.bText === bText &&
+      highlightState.key.language === effectiveHighlightLang,
+  );
+  if (highlightState && (!result || !highlightMatches)) setHighlightState(null);
+  const activeHighlight = highlightMatches ? highlightState!.data : null;
+
+  // Guard async exports against stale closures if inputs or highlight selection change mid-flight.
+  const exportContext = useMemo(() => ({
+    aText, bText, highlightLang: effectiveHighlightLang, result, view, diffOnly, context, expandedFolds, ignoreCase,
+    filenameA: a.filename, filenameB: b.filename,
+  }), [aText, bText, effectiveHighlightLang, result, view, diffOnly, context, expandedFolds, ignoreCase, a.filename, b.filename]);
+  const latestExportContext = useRef<typeof exportContext | null>(exportContext);
+  useEffect(() => {
+    latestExportContext.current = exportContext;
+    return () => { latestExportContext.current = null; };
+  }, [exportContext]);
 
   // When the diff recomputes (text/options changed), the old block index is
   // stale — reset it so the "i / n" counter can't show an impossible i > n.
@@ -210,70 +258,73 @@ const TextDiff = () => {
     setExpandedFolds(new Set());
   }
 
-  const loadFile = (side: "a" | "b", file: File) => {
-    const seq = ++loadSeq.current[side];
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const buffer = e.target?.result as ArrayBuffer;
-      try {
-        const text = normalizeNewlines(await decodeFileBytes(buffer));
-        if (seq !== loadSeq.current[side]) return; // superseded by a newer load or a user edit
-        const next: SideState = { text, bytes: buffer, filename: file.name, encoding: "utf-8" };
-        (side === "a" ? setA : setB)(next);
-        if (/\uFFFD/.test(text)) message.warning(t("notTextFile"));
-      } catch {
-        if (seq !== loadSeq.current[side]) return;
-        // 解码失败【仍然留住 bytes】。右上角那个编码选择器以 s.bytes 为渲染
-        // 条件,而 changeEncoding 只需要 bytes —— 它正是为「自动识别不出来的
-        // 文件」存在的。丢掉 bytes 等于把唯一的补救入口一起关掉:用户既看不到
-        // 内容,也没法手动指定编码,这个文件就彻底 diff 不了了。
-        // (decodeFileBytes 对识别不出的编码抛出而非回退成 U+FFFD 之后,这条
-        //  分支从「几乎走不到」变成了这类文件的常规路径。)
-        (side === "a" ? setA : setB)({ text: "", bytes: buffer, filename: file.name, encoding: "utf-8" });
-        message.error(t("notTextFile"));
+  // Keep the immutable File for re-decoding, including after detection
+  // fails. Each side has an independent lifetime across drops and edits.
+  const readSide = async (side: "a" | "b", file: File, encoding?: string) => {
+    reads.current[side]?.abort();
+    const controller = new AbortController();
+    reads.current[side] = controller;
+    const setSide = side === "a" ? setA : setB;
+    try {
+      const text = await readTextFile(file, { encoding, fatal: false, normalize: true, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setSide({ text, file, documentId: Symbol(), filename: file.name, encoding: encoding ?? "utf-8" });
+      if (!encoding && /\uFFFD/.test(text)) message.warning(t("notTextFile"));
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (!(error instanceof FileDecodeError)) {
+        message.error(tCommon("fileReadFailed"));
+        return;
       }
-    };
-    reader.readAsArrayBuffer(file);
+      if (!encoding) setSide({ text: "", file, filename: file.name, encoding: "utf-8" });
+      message.error(t("notTextFile"));
+    } finally {
+      // An aborted signal retains the cancellation stack, including old editor text.
+      if (reads.current[side] === controller) delete reads.current[side];
+    }
+  };
+
+  const loadFile = (side: "a" | "b", file: File) => {
+    void readSide(side, file);
     return false; // suppress antd auto-upload
   };
 
   const changeEncoding = (side: "a" | "b", encoding: string) => {
-    const s = side === "a" ? a : b;
-    if (!s.bytes) return;
-    try {
-      const text = normalizeNewlines(new TextDecoder(encoding).decode(s.bytes));
-      (side === "a" ? setA : setB)({ ...s, encoding, text });
-    } catch {
-      message.error(t("notTextFile"));
-    }
+    const { file } = side === "a" ? a : b;
+    if (file) void readSide(side, file, encoding);
   };
 
   const editText = (side: "a" | "b", text: string) => {
-    loadSeq.current[side]++; // cancel any in-flight file decode for this side
-    (side === "a" ? setA : setB)((prev) => ({ ...prev, text, bytes: null, filename: null }));
+    reads.current[side]?.abort(); // cancel any in-flight file decode for this side
+    (side === "a" ? setA : setB)((prev) => ({ ...prev, text, file: null, filename: null }));
   };
 
   const clearSide = (side: "a" | "b") => {
-    loadSeq.current[side]++;
+    reads.current[side]?.abort();
     (side === "a" ? setA : setB)(emptySide);
   };
 
   const loadSample = () => {
-    loadSeq.current.a++;
-    loadSeq.current.b++;
-    setA({ text: SAMPLE_A, bytes: null, filename: "config-v1.csv", encoding: "utf-8" });
-    setB({ text: SAMPLE_B, bytes: null, filename: "config-v2.csv", encoding: "utf-8" });
+    reads.current.a?.abort();
+    reads.current.b?.abort();
+    setA({ text: SAMPLE_A, file: null, filename: "config-v1.csv", encoding: "utf-8" });
+    setB({ text: SAMPLE_B, file: null, filename: "config-v2.csv", encoding: "utf-8" });
     setInputsCollapsed(false);
   };
 
-  const swap = () => { loadSeq.current.a++; loadSeq.current.b++; setA(b); setB(a); };
+  const swap = () => {
+    reads.current.a?.abort();
+    reads.current.b?.abort();
+    setA({ ...b, documentId: Symbol() });
+    setB({ ...a, documentId: Symbol() });
+  };
   const clearAll = () => {
-    loadSeq.current.a++;
-    loadSeq.current.b++;
+    reads.current.a?.abort();
+    reads.current.b?.abort();
     setA(emptySide);
     setB(emptySide);
     setHunkIdx(0);
-    setForceCompute(false);
+    setAttempt(0);
     setMaximized(false);
     setInputsCollapsed(false);
   };
@@ -301,23 +352,49 @@ const TextDiff = () => {
   // `git apply`, review tools, etc. Header names fall back to A/B when typed in.
   const exportNames = getDiffExportNames(a.filename, b.filename, view);
 
-  const exportPatch = () => {
-    // Export is an explicit user action — let it run to completion even on a large
-    // raw diff (slow is acceptable when the user clicked it), rather than failing.
-    const patch = createPatch(b.filename ?? "diff", a.text, b.text, a.filename ?? t("sideA"), b.filename ?? t("sideB"));
-    void exportFile(patch, exportNames.patch);
+  const deliver = async (input: DiffExport, filename: string, type?: string, printWindow?: NonNullable<ReturnType<typeof openPrintWindow>>) => {
+    try {
+      const report = { input, type: type ?? "text/plain;charset=utf-8" };
+      const content = shouldDiffInWorker(aText, bText)
+        ? await runWithLocalFallback(new TaskRunner(),
+            runner => runner.run("diffExport", report, undefined, { size: textBytes(aText) + textBytes(bText) }),
+            () => latestExportContext.current === exportContext ? buildReport(report) : undefined,
+          )
+        : formatDiffExport(input);
+      if (content === undefined || latestExportContext.current !== exportContext) return;
+      if (input.kind === "print") {
+        return typeof content === "string" && await printRedlineHtml(content, filename, printWindow);
+      } else if (type) {
+        await exportFile(content, filename, type);
+      } else {
+        await exportFile(content, filename);
+      }
+    } catch {
+      if (input.kind !== "print") message.error(tCommon("exportFailed", { fileName: filename }));
+      return false;
+    }
   };
 
-  const buildHtmlReport = () => {
-    if (!result) return "";
+  const exportPatch = () => void deliver({
+    kind: "patch", file: b.filename ?? "diff", a: a.text, b: b.text,
+    aLabel: a.filename ?? t("sideA"), bLabel: b.filename ?? t("sideB"),
+  }, exportNames.patch);
+
+  const exportReport = async (kind: Report["kind"], printWindow?: NonNullable<ReturnType<typeof openPrintWindow>>) => {
+    if (!result) return;
+    let highlight = activeHighlight;
+    if (effectiveHighlightLang && !highlightMatches) {
+      highlight = await highlightDiffTexts(aText, bText, effectiveHighlightLang);
+      if (latestExportContext.current !== exportContext) return;
+    }
     const lang = typeof document !== "undefined" ? (document.documentElement.lang || "en") : "en";
     const dir = typeof document !== "undefined" && document.documentElement.dir === "rtl" ? "rtl" : "ltr";
     const aLabel = a.filename ? `${t("sideA")} · ${a.filename}` : t("sideA");
     const bLabel = b.filename ? `${t("sideB")} · ${b.filename}` : t("sideB");
     const { mods, adds, dels } = result.stats;
-    return formatRedlineHtml(
-      result.rows,
-      {
+    return deliver({
+      kind, rows: result.rows,
+      meta: {
         title: `${aLabel} → ${bLabel}`,
         aLabel,
         bLabel,
@@ -329,28 +406,33 @@ const TextDiff = () => {
           statsSummary: t("stats", { count: mods + adds + dels, mods, adds, dels }),
         },
       },
-      { ignoreCase, view, fold: diffOnly ? { context, expanded: expandedFolds, label: (n) => t("foldHidden", { n }) } : undefined },
-    );
+      ignoreCase, view, highlight,
+      fold: diffOnly ? { context, expanded: expandedFolds, template: t("foldHidden", { n: "{n}" }) } : undefined,
+    }, kind === "print" ? exportNames.printTitle : exportNames.html, "text/html;charset=utf-8", printWindow);
   };
 
-  const exportHtml = () => {
-    const html = buildHtmlReport();
-    if (!html) return;
-    void exportFile(html, exportNames.html, "text/html;charset=utf-8");
-  };
-
+  const exportHtml = () => void exportReport("html");
   const printCurrentView = async () => {
-    const html = buildHtmlReport();
-    if (!html) return;
-    if (!(await printRedlineHtml(html, exportNames.printTitle))) {
+    // Open during the click, before syntax highlighting or the export worker.
+    const report = openPrintWindow();
+    if (!report) {
       message.error(t("printFailed"));
+      return;
+    }
+    let printed = false;
+    try {
+      printed = (await exportReport("print", report)) === true;
+    } catch {
+      printed = false;
+    } finally {
+      if (!printed) {
+        closeEmptyPrintWindow(report);
+        if (latestExportContext.current === exportContext) message.error(t("printFailed"));
+      }
     }
   };
-
   const exportCriticMarkup = () => {
-    if (!result) return;
-    const md = formatCriticMarkup(result.rows, { ignoreCase });
-    void exportFile(md, exportNames.critic, "text/markdown;charset=utf-8");
+    if (result) void deliver({ kind: "critic", rows: result.rows, ignoreCase }, exportNames.critic, "text/markdown;charset=utf-8");
   };
 
   const exportMenuItems: MenuProps["items"] = [
@@ -400,12 +482,15 @@ const TextDiff = () => {
 
   const dropA = useFileDrop((files) => loadFile("a", files[0]));
   const dropB = useFileDrop((files) => loadFile("b", files[0]));
+  // Replacing a long selection can shrink the document in one keystroke.
+  // Keep the active textarea mounted until focus leaves it.
+  const [focusedPreview, setFocusedPreview] = useState<"a" | "b" | null>(null);
 
   const renderSide = (side: "a" | "b") => {
     const s = side === "a" ? a : b;
     const sideLabel = side === "a" ? t("sideA") : t("sideB");
     const copyLabel = side === "a" ? t("copyA") : t("copyB");
-    const lines = countLines(s.text);
+    const stats = side === "a" ? aStats : bStats;
     const { isDraggingFile: isDragging, dropProps } = side === "a" ? dropA : dropB;
 
     return (
@@ -421,14 +506,14 @@ const TextDiff = () => {
           <span className={styles.paneFile} title={isDragging ? t("dropFileHere") : (s.filename ?? t("manualInput"))}>
             {isDragging ? t("dropFileHere") : (s.filename ?? t("manualInput"))}
           </span>
-          {s.text !== "" && (
-            <span className={styles.paneMeta}>{tCommon("lineCount", { count: lines })}</span>
+          {s.text !== "" && stats.isEditable && (
+            <span className={styles.paneMeta}>{tCommon("lineCount", { count: stats.totalLines })}</span>
           )}
           <span className={styles.paneTools}>
             {/* Encoding only matters for decoding uploaded bytes — surface it
                 contextually once a file is loaded, not as a dead disabled
                 control that clutters the manual-input default state. */}
-            {s.bytes && (
+            {s.file && (
               <Select
                 size="small"
                 value={s.encoding}
@@ -457,20 +542,40 @@ const TextDiff = () => {
                 type="text"
                 icon={<CloseOutlined aria-hidden />}
                 aria-label={`${t("clearSide")} ${sideLabel}`}
-                disabled={!s.text && !s.bytes}
+                disabled={!s.text && !s.file}
                 onClick={() => clearSide(side)}
               />
             </Tooltip>
           </span>
         </div>
-        <CodeInput
-          value={s.text}
-          onChange={(text) => editText(side, text)}
-          ariaLabel={sideLabel}
-          placeholder={tCommon("pasteUploadContent")}
-          minRows={8}
-          maxRows={14}
-        />
+        {stats.isTooLong || focusedPreview === side ? (
+          <div
+            className={styles.preview}
+            onFocus={(event) => {
+              if (event.target instanceof HTMLTextAreaElement) setFocusedPreview(side);
+            }}
+            onBlur={() => setFocusedPreview(null)}>
+            <SourceArea
+              documentId={s.documentId}
+              sourceText={s.text}
+              setSourceText={(text) => editText(side, text)}
+              stats={stats}
+              ariaLabel={sideLabel}
+              variant="borderless"
+              textDirection="auto"
+              rows={12}
+            />
+          </div>
+        ) : (
+          <CodeInput
+            value={s.text}
+            onChange={(text) => editText(side, text)}
+            ariaLabel={sideLabel}
+            placeholder={tCommon("pasteUploadContent")}
+            minRows={8}
+            maxRows={14}
+          />
+        )}
       </div>
     );
   };
@@ -516,6 +621,35 @@ const TextDiff = () => {
     </Space.Compact>
   );
 
+  const autoHighlightLabel = useMemo(() => {
+    if (!autoHighlightLang) return t("highlightNoneShort");
+    return SYNTAX_LANGUAGES.find((l) => l.value === autoHighlightLang)?.label ?? autoHighlightLang;
+  }, [autoHighlightLang, t]);
+
+  const highlightOptions = useMemo(
+    () => [
+      {
+        value: "auto" as HighlightSelection,
+        label: `${t("highlightAuto")} · ${autoHighlightLabel}`,
+        shortLabel: autoHighlightLang ? `${t("highlightAuto")} · ${autoHighlightLabel}` : t("highlightNoneShort"),
+        search: `${t("highlightAuto")} auto ${autoHighlightLabel} ${autoHighlightLang ?? ""}`.toLowerCase(),
+      },
+      {
+        value: "none" as HighlightSelection,
+        label: t("highlightNone"),
+        shortLabel: t("highlightNoneShort"),
+        search: `${t("highlightLabel")} ${t("highlightNone")} ${t("highlightNoneShort")} none plain text`.toLowerCase(),
+      },
+      ...SYNTAX_LANGUAGES.map((lang) => ({
+        value: lang.value as HighlightSelection,
+        label: lang.label,
+        shortLabel: lang.label,
+        search: `${lang.label} ${lang.value} ${"keywords" in lang ? lang.keywords : ""}`.toLowerCase(),
+      })),
+    ],
+    [autoHighlightLang, autoHighlightLabel, t],
+  );
+
   const optionBar = result && (
     <div className={styles.studioOptions}>
       <div className={styles.optionGroup}>
@@ -529,6 +663,28 @@ const TextDiff = () => {
             { value: "auto", label: `${t("detectedAs")}: ${t(("format" + format[0].toUpperCase() + format.slice(1)) as never)}` },
             ...FORMATS.map((fmt) => ({ value: fmt, label: t(("format" + fmt[0].toUpperCase() + fmt.slice(1)) as never) })),
           ]}
+        />
+
+        <Select<HighlightSelection>
+          size="small"
+          value={highlightOverride}
+          onChange={setHighlightOverride}
+          style={{ minWidth: 148 }}
+          aria-label={t("highlightLabel")}
+          popupMatchSelectWidth={200}
+          showSearch={{
+            filterOption: (input, option) => {
+              const q = input.trim().toLowerCase();
+              if (!q) return true;
+              const search = typeof option?.search === "string" ? option.search : "";
+              return search.includes(q);
+            },
+          }}
+          labelRender={(item) => {
+            const matched = highlightOptions.find((o) => o.value === item.value);
+            return `${t("highlightLabel")}: ${matched?.shortLabel ?? item.label}`;
+          }}
+          options={highlightOptions}
         />
 
         <span className={styles.optionCluster}>
@@ -600,7 +756,7 @@ const TextDiff = () => {
                 <i className={`${styles.dotA}`} aria-hidden />
                 <span className={styles.collapsedTag}>{t("sideA")}</span>
                 <span className={styles.collapsedName} title={a.filename ?? t("manualInput")}>{a.filename ?? t("manualInput")}</span>
-                <span className={styles.collapsedLines}>{tCommon("lineCount", { count: countLines(a.text) })}</span>
+                <span className={styles.collapsedLines}>{tCommon("lineCount", { count: aLines })}</span>
               </span>
               <Tooltip title={t("swap")}>
                 <Button size="small" type="text" icon={<SwapOutlined aria-hidden />} aria-label={t("swap")} onClick={swap} />
@@ -609,7 +765,7 @@ const TextDiff = () => {
                 <i className={`${styles.dotB}`} aria-hidden />
                 <span className={styles.collapsedTag}>{t("sideB")}</span>
                 <span className={styles.collapsedName} title={b.filename ?? t("manualInput")}>{b.filename ?? t("manualInput")}</span>
-                <span className={styles.collapsedLines}>{tCommon("lineCount", { count: countLines(b.text) })}</span>
+                <span className={styles.collapsedLines}>{tCommon("lineCount", { count: bLines })}</span>
               </span>
             </div>
             <div className={styles.collapsedActions}>
@@ -674,9 +830,9 @@ const TextDiff = () => {
             type="warning"
             showIcon
             title={t("largeWarning")}
-            description={t("linesAB", { a: countLines(aText), b: countLines(bText) })}
+            description={t("linesAB", { a: aLines, b: bLines })}
             action={
-              <Button size="small" onClick={() => setForceCompute(true)}>
+              <Button size="small" onClick={() => setAttempt(n => n + 1)}>
                 {t("computeAnyway")}
               </Button>
             }
@@ -688,7 +844,7 @@ const TextDiff = () => {
           or maximized, so the DiffPane never remounts and simply keeps its scroll
           across the toggle (no jump-to-top). Lives OUTSIDE the inert wrapper so it
           stays interactive as the fullscreen overlay. */}
-      {result && (
+      {preview && (
         <div
           ref={overlayRef}
           className={maximized ? styles.overlay : styles.resultZone}
@@ -730,11 +886,11 @@ const TextDiff = () => {
 
             {optionBar}
 
-            <FirstDiffBanner first={result.first} onJump={() => gotoHunk(0)} embedded />
+            <FirstDiffBanner first={preview.first} onJump={() => gotoHunk(0)} embedded />
 
             <DiffPane
               ref={paneRef}
-              result={result}
+              result={preview}
               diffOnly={diffOnly}
               context={context}
               view={view}
@@ -749,6 +905,7 @@ const TextDiff = () => {
               maximized={maximized}
               expanded={expandedFolds}
               onExpand={(key) => setExpandedFolds((prev) => new Set(prev).add(key))}
+              highlight={activeHighlight}
               embedded
             />
           </div>

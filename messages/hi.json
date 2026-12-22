@@ -340,6 +340,10 @@
     "exportPatch": "एकीकृत diff (.patch)",
     "redlineDeleted": "हटाया गया",
     "redlineAdded": "जोड़ा गया",
-    "printFailed": "प्रिंट संवाद खोलने में असमर्थ"
+    "printFailed": "प्रिंट संवाद खोलने में असमर्थ",
+    "highlightLabel": "सिंटैक्स हाइलाइट",
+    "highlightAuto": "स्वतः",
+    "highlightNone": "कोई नहीं (सामान्य पाठ)",
+    "highlightNoneShort": "कोई नहीं"
   }
 }

@@ -340,6 +340,10 @@
     "exportPatch": "ইউনিফাইড diff (.patch)",
     "redlineDeleted": "মুছে ফেলা",
     "redlineAdded": "যোগ করা",
-    "printFailed": "প্রিন্ট ডায়ালগ খোলা যায়নি"
+    "printFailed": "প্রিন্ট ডায়ালগ খোলা যায়নি",
+    "highlightLabel": "সিনট্যাক্স হাইলাইট",
+    "highlightAuto": "স্বয়ংক্রিয়",
+    "highlightNone": "নেই (সাধারণ পাঠ্য)",
+    "highlightNoneShort": "নেই"
   }
 }

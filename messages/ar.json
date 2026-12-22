@@ -340,6 +340,10 @@
     "exportPatch": "diff موحّد (.patch)",
     "redlineDeleted": "محذوف",
     "redlineAdded": "مضاف",
-    "printFailed": "تعذر فتح مربع حوار الطباعة"
+    "printFailed": "تعذر فتح مربع حوار الطباعة",
+    "highlightLabel": "تمييز الصياغة",
+    "highlightAuto": "تلقائي",
+    "highlightNone": "بلا (نص عادي)",
+    "highlightNoneShort": "بلا"
   }
 }
